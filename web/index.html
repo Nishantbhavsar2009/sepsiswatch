@@ -62,24 +62,26 @@
       <div class="card"><h2>The cost of the alerts, across all 20,000 held-out patients</h2><div id="costBox"></div></div>
     </div>
   </div>
-  <p class="fine">*qSOFA and NEWS2 are computed from the dataset's vitals. It has no consciousness or oxygen-supplementation fields, so qSOFA tops out at 2 (needs RR &ge; 22 and SBP &le; 100) and NEWS2 omits those two items. Patients are a seeded random draw from hospital B (seed 7), including misses and false alarms; the table in the Evaluation tab, not this replay, is the evidence.</p>
+  <p class="fine"><b>How these patients were chosen.</b> Replay patients are a seeded random draw (seed 7) from hospital B, stratified and filtered for presentation: 12 septic and 8 non-septic patients, each with a 30&ndash;120 h stay and (for septic patients) onset at hour 24 or later. That is 60% septic, whereas hospital B's real prevalence is 5.7%. The <b>opening patient is a selected illustrative case</b>: the first in this list where SepsisWatch alerts 4&ndash;48 h before onset and qSOFA never fires. Use the dropdown to see misses and false alarms. The Evaluation tab, which uses all 20,000 stays, is the evidence; this replay is not.</p>
+  <p class="fine">*qSOFA and NEWS2 are computed from the dataset's vitals. It has no consciousness or oxygen-supplementation fields, so qSOFA tops out at 2 (needs RR &ge; 22 and SBP &le; 100) and NEWS2 omits those two items. Source code: <a href="https://github.com/Nishantbhavsar2009/sepsiswatch" rel="noopener">github.com/Nishantbhavsar2009/sepsiswatch</a>.</p>
 </section>
 
 <section id="eval" class="panel" hidden aria-labelledby="tab-eval"><div id="evalBody"></div></section>
 <section id="method" class="panel" hidden aria-labelledby="tab-method">
   <div class="card prose">
     <h2>What this is</h2>
-    <p>A gradient-boosted tree model (LightGBM) reads each ICU patient's hourly vitals and labs, carried forward and summarised over the last 6 hours, and outputs a risk score every hour. It was <b>trained only on hospital A</b> (PhysioNet/CinC Challenge 2019 training set A) and <b>evaluated on hospital B</b>, a different hospital system whose 20,000 patients were never used for training, tuning or early stopping.</p>
+    <p>A gradient-boosted tree model (LightGBM) reads each ICU patient's hourly vitals and labs, carried forward and summarised over the last 6 hours, and outputs a risk score every hour. It was <b>trained only on hospital A</b> (PhysioNet/CinC Challenge 2019 training set A) and <b>evaluated on hospital B</b>, a different hospital system whose 20,000 patients were never used for model fitting or early stopping. All alert thresholds in the headline test are chosen on hospital-A validation data; a second, clearly labelled comparison adjusts thresholds on hospital-B scores (no labels).</p>
     <h2>How alerts are scored</h2>
     <ul>
       <li><b>Onset</b>: first hour labelled septic, plus 6 h (the challenge labels start 6 h before onset). Septic patients are observed only up to onset.</li>
       <li><b>Alert</b>: score at or above the threshold; once fired, it can fire again only after 24 h. Same rule for the model, qSOFA and NEWS2.</li>
       <li><b>Early catch</b>: an alert within 48 h before onset (up to onset). <b>Lead time</b> = onset minus first such alert. An alert earlier than 48 h before onset counts as a false alert.</li>
-      <li><b>Cost</b>: alerts per 100 patient-days, and alerts fired per early catch.</li>
+      <li><b>Cost</b>: alerts per 100 patient-days, split into total and false.</li>
     </ul>
     <h2>Limitations (read these)</h2>
     <ul>
       <li>Retrospective data from two US hospital systems; ICU stays only. No prospective or clinical-workflow validation. No claim of clinical validity.</li>
+      <li>About 20% of septic patients in hospital B are labelled septic from their first recorded row, so their true onset may be earlier than inferred.</li>
       <li>The sepsis label is a Sepsis-3 style, partly rule-derived label, not clinician adjudication. A model can learn the rule and its charting patterns.</li>
       <li>Hospital A to B shifts alert rates: a threshold chosen on validation data fires less often on B. Any real deployment needs local recalibration.</li>
       <li>qSOFA and NEWS2 here lack consciousness and oxygen items, so they are weaker than bedside versions. Matched alert burden is therefore the fairest comparison, not their natural thresholds.</li>
@@ -93,6 +95,7 @@
 </section>
 </main>
 <footer><span>SepsisWatch &middot; student research prototype &middot; not for clinical use</span></footer>
+<script src="logic.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

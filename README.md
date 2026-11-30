@@ -5,51 +5,57 @@
 - Live demo (no install, plays on load): https://sepsiswatch.vercel.app
 - Built for the *AI for Medicine* student hackathon. **Research prototype, not a medical device. No claim of clinical validity.**
 
-> Built with Claude Code and Codex; the team reviewed, directed and tested all code.
+> Built with Claude Code and Codex; the team reviewed, directed and tested all code. (Claude Code built the project; Codex did an independent review, see `REVIEW.md`.)
 
 ## What it does
 
-A LightGBM model reads each ICU patient's hourly vitals and labs (carried forward, with 6-hour trends and "hours since measured") and emits a risk score every hour. The web demo replays held-out patients hour by hour (risk curve, top drivers, qSOFA and NEWS2 side by side, outcome revealed only at the end) and shows the false-alarm cost next to every alert setting.
+A LightGBM model reads each ICU patient's hourly vitals and labs (carried forward, with 6-hour trends and "hours since measured") and emits a risk score every hour. The web demo replays held-out patients hour by hour (risk curve, top drivers, qSOFA and NEWS2 side by side, outcome revealed only at the end). Replay patients are a seeded random draw filtered to 30-120 h stays (12 septic, 8 non-septic; septic onset >= 24 h), and the opening patient is a selected illustrative case; the evidence is the full 20,000-patient evaluation, not the replay and shows the false-alarm cost next to every alert setting.
 
 ## Evaluation (all numbers from `results/results.json`)
 
-Train on hospital A (PhysioNet/CinC 2019 set A, 20,336 patients, 80/20 patient-level split for early stopping and thresholds). **Test on hospital B (20,000 patients, 1,142 septic, 31,631 observed patient-days), never used for training or tuning.**
+**What touched hospital B.** Model weights and early stopping: hospital A only (20,336 patients; patient-level 80/20 split). **Locked external test:** every alert threshold is chosen on hospital-A validation data and applied unchanged to hospital B (20,000 patients, 1,142 septic, 5.7% prevalence, 31,631 observed patient-days). A second, separately labelled comparison adjusts thresholds on hospital-B *scores* (no labels) to match baseline alert rates; that is threshold adaptation on the test hospital, not an external test.
 
-Rules (identical for model and baselines): onset = first septic label hour + 6 h; septic patients observed up to onset; an alert re-fires only after 24 h; *early catch* = alert within 48 h before onset; alerts earlier than that count as false alerts.
+Rules (identical for model and baselines): onset = first septic label hour + 6 h; septic patients observed up to onset; an alert re-fires only after 24 h; *caught* = at least one alert within the 48 h up to onset (the "6 h warning" column requires the alert to precede onset by 6 h or more); earlier alerts count as false.
 
-| Hospital B, same alert burden | Septic caught early (95% CI) | Alerts / 100 patient-days | Alerts per early catch |
-|---|---|---|---|
-| **SepsisWatch**, matched to NEWS2 >= 5 | **80.6%** (78 to 83) | 49.1 | 16.9 |
-| NEWS2 >= 5 | 68.3% (65 to 71) | 49.1 | 19.9 |
-| **SepsisWatch**, matched to NEWS2 >= 7 | **55.3%** (53 to 58) | 17.5 | 8.8 |
-| NEWS2 >= 7 | 37.1% (34 to 40) | 17.5 | 13.1 |
-| **SepsisWatch**, matched to qSOFA >= 2 | **58.5%** (56 to 61) | 19.6 | 9.3 |
-| qSOFA >= 2 | 31.3% (29 to 34) | 19.6 | 17.3 |
+**Table 1: locked thresholds (from hospital-A validation), hospital B**
 
-- Hour-level AUROC on hospital B: 0.782 +/- 0.004 over 5 seeds (internal validation 0.836, so there is a real external drop).
-- With a stricter 12 h window: 51% (SepsisWatch) vs 41% (NEWS2 >= 5) vs 17% (qSOFA >= 2).
-- Thresholds fixed on hospital-A validation transfer imperfectly: a threshold giving 10 alerts/100 patient-days on A gave 6.0 on B, catching 32% (vs 48% on A). Local recalibration would be required.
-- Ablation without time-in-stay, lab-ordering and "hours since measured" features: AUROC 0.759, 78.6% at NEWS2 >= 5 burden.
-- Normalised CinC-2019 utility (our re-implementation, not the official scorer): 0.286 vs 0.049 (NEWS2 >= 5). Modest in absolute terms.
-- qSOFA/NEWS2 are computed without consciousness and oxygen items (not in the data), so they are weaker than bedside versions.
+| | Septic caught in 48 h window | ... with >= 6 h warning | Alerts / 100 patient-days | of which false |
+|---|---|---|---|---|
+| SepsisWatch, matched to NEWS2 >= 5 rate on A | **78.4%** | 62.8% | 44.0 | 39.8 |
+| NEWS2 >= 5 | 68.0% | 52.3% | 49.0 | 45.8 |
+| SepsisWatch, matched to NEWS2 >= 7 rate on A | **46.7%** | 37.6% | 11.9 | 9.4 |
+| NEWS2 >= 7 | 37.1% | 27.5% | 17.4 | 15.8 |
+| SepsisWatch, matched to qSOFA >= 2 rate on A | **52.5%** | 41.9% | 15.4 | 12.5 |
+| qSOFA >= 2 | 31.3% | 24.1% | 19.6 | 18.3 |
+
+95% bootstrap intervals are in `results.json` and the site's Evaluation tab. **Table 2** (thresholds matched on hospital-B scores, label-free, retrospective): NEWS2>=5 workload 80.6% vs 68.0%; NEWS2>=7 workload 54.9% vs 37.1%; qSOFA>=2 workload 58.5% vs 31.3%.
+
+- AUROC over all recorded patient-hours on hospital B (includes post-onset hours): 0.782 +/- 0.004 over 5 seeds (internal validation 0.836), a real external drop.
+- At the 12 h window (alert in the final 12 h up to onset, not 12 h of warning): 51% vs 41% (NEWS2 >= 5) vs 17% (qSOFA >= 2).
+- Dataset shift: a threshold giving 10 alerts/100 patient-days on A fired 6.0 on B and caught 32% (48% on A). Local recalibration would be required.
+- Onset uncertainty: 223 of 1,142 septic B patients are labelled septic from their first recorded row (true onset may be earlier); 13 inferred onsets fall after the recorded stay.
+- Ablation without time-in-stay, lab-ordering and "hours since measured" features: AUROC 0.759, 78.6% at the table-2 NEWS2 >= 5 setting.
+- CinC-2019 normalised utility (our re-implementation, not the official scorer; reviewer checked the formulas by inspection): 0.286 vs 0.049 (NEWS2 >= 5).
+- qSOFA/NEWS2 are computed without consciousness and oxygen items (not in the data); NEWS2 vitals are rounded to charting resolution before scoring. They are weaker than bedside versions.
+- "Firings per patient caught" in `results.json` (`alerts_per_early_catch`) is all firings divided by patients caught; it is not a false-alarm ratio. Use `false_alerts_per_100_patient_days`.
 
 ## Reproduce
 
 ```
-uv venv --python 3.12 .venv && uv pip install -r requirements.txt   # or pip
-sh scripts/download_data.sh            # ~40k small files from PhysioNet (open access)
-.venv/bin/python scripts/prepare_data.py
-.venv/bin/python scripts/train_eval.py # ~40 s on a laptop; writes results/results.json, models/
-.venv/bin/python scripts/export_demo.py
-.venv/bin/python -m pytest -q tests
+uv venv --python 3.12 .venv && uv pip install -r requirements.lock.txt   # or: pip install -r requirements.txt
+sh scripts/download_data.sh            # ~40k small files from PhysioNet (open access); skip if data/raw already has 20336 + 20000 files
+.venv/bin/python scripts/prepare_data.py   # creates data/processed/
+.venv/bin/python scripts/train_eval.py     # ~45 s; writes results/results.json, models/
+.venv/bin/python scripts/export_demo.py    # writes web/data/
+.venv/bin/python -m pytest -q tests && node web/test_parity.js
 cd web && python3 -m http.server 8000  # open http://localhost:8000
 ```
 
-Seeds (0-4) and every hyper-parameter are in `configs/default.json`; the primary seed (0) was fixed before looking at hospital B. `requirements.lock.txt` pins the environment used.
+Seeds (0-4) and every hyper-parameter are in `configs/default.json`; the primary seed (0) was fixed before looking at hospital B. `node web/test_parity.js` checks that the web replay's alert accounting equals the Python evaluator for every exported patient and setting.
 
 ## Layout
 
-`src/sepsiswatch/` data loading, causal features, qSOFA/NEWS2, metrics (numba kernel) · `scripts/` pipeline · `tests/` unit tests (feature causality, scores, alert accounting) · `web/` static demo (vanilla JS, SVG, precomputed JSON) · `results/` evaluation output · `models/` trained model.
+`src/sepsiswatch/` data loading, causal features, qSOFA/NEWS2, metrics (numba kernel) · `scripts/` pipeline · `tests/` unit tests (feature causality, NEWS2 boundaries, alert accounting, label-free matching) · `web/` static demo (vanilla JS, SVG, precomputed JSON) · `results/` evaluation output · `models/` trained model.
 
 ## Limitations
 

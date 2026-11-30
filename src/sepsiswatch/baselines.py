@@ -31,6 +31,10 @@ def qsofa(resp, sbp):
 
 def news2(hr, resp, sbp, temp, spo2):
     """Royal College of Physicians NEWS2 (SpO2 scale 1), without consciousness / O2 supplementation."""
+    # Measurement-resolution policy: charted whole-number vitals (HR, RR, SBP, SpO2) are rounded to integers and
+    # temperature to 0.1 C, so the RCP bands (which are written for integers / 0.1 C) cover every value.
+    hr, resp, sbp, spo2 = (np.round(np.asarray(a, dtype=float)) for a in (hr, resp, sbp, spo2))
+    temp = np.round(np.asarray(temp, dtype=float), 1)
     rr = _score(resp, [(lambda x: x <= 8, 3), (lambda x: x <= 11, 1), (lambda x: x <= 20, 0),
                        (lambda x: x <= 24, 2), (lambda x: x >= 25, 3)])
     sp = _score(spo2, [(lambda x: x <= 91, 3), (lambda x: x <= 93, 2), (lambda x: x <= 95, 1),

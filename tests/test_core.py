@@ -88,3 +88,40 @@ def test_threshold_matching_label_free():
     thr = M.threshold_for_alert_rate(c, score, 50.0)
     assert M.alert_rate(c, score, thr) <= 50.0
     assert M.alert_rate(c, score, 0.0) > 50.0
+
+
+def test_news2_fractional_values_not_scored_normal():
+    # review finding: values between integer bands used to score 0
+    z = news2(np.array([130.5]), np.array([24.5]), np.array([120.0]), np.array([39.05]), np.array([95.5]))
+    # HR 130.5->130 (2)... rounding: 130.5 rounds to 130 (banker's) -> 2; RR 24.5->24 (2); SpO2 95.5->96 (0); temp 39.05->39.0 (1)
+    assert z[0] >= 4
+    for hr in np.arange(30, 200, 0.5):
+        assert news2(np.array([hr]), np.array([16.0]), np.array([120.0]), np.array([37.0]), np.array([98.0]))[0] >= (0 if 51 <= round(hr) <= 90 else 1)
+    for rr in np.arange(5, 40, 0.5):
+        r = news2(np.array([70.0]), np.array([rr]), np.array([120.0]), np.array([37.0]), np.array([98.0]))[0]
+        assert (r == 0) == (12 <= round(rr) <= 20)
+    for sp in np.arange(80, 100, 0.5):
+        r = news2(np.array([70.0]), np.array([16.0]), np.array([120.0]), np.array([37.0]), np.array([sp]))[0]
+        assert (r == 0) == (round(sp) >= 96)
+    for sb in np.arange(60, 260, 0.5):
+        r = news2(np.array([70.0]), np.array([16.0]), np.array([sb]), np.array([37.0]), np.array([98.0]))[0]
+        assert (r == 0) == (111 <= round(sb) <= 219)
+    for tp in np.arange(33, 41, 0.05):
+        r = news2(np.array([70.0]), np.array([16.0]), np.array([120.0]), np.array([tp]), np.array([98.0]))[0]
+        assert (r == 0) == (36.1 <= round(tp, 1) <= 38.0)
+
+
+def test_label_free_matching_ignores_labels():
+    pid = np.repeat(np.arange(40), 30)
+    t = np.tile(np.arange(30), 40)
+    score = np.random.default_rng(1).random(len(t))
+    lab0 = np.zeros(len(t))
+    lab1 = lab0.copy()
+    lab1[::30 * 3] = 1  # some septic patients
+    c0, c1 = M.make_cohort(pid, t, lab0), M.make_cohort(pid, t, lab1)
+    assert M.threshold_for_alert_rate(c0, score, 40.0, full_stay=True) == M.threshold_for_alert_rate(c1, score, 40.0, full_stay=True)
+
+
+def test_prepare_data_creates_processed_dir():
+    src = (Path(__file__).resolve().parents[1] / "scripts/prepare_data.py").read_text()
+    assert 'mkdir(parents=True, exist_ok=True)' in src and "data/processed" in src

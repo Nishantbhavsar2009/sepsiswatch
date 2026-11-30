@@ -41,7 +41,10 @@
     "B_sepsis": 1142,
     "B_patient_days": 31631.458333333332,
     "A_val_patients": 4067,
-    "A_val_sepsis": 356
+    "A_val_sepsis": 356,
+    "B_septic_labelled_from_first_row": 223,
+    "B_onset_beyond_recorded_stay": 13,
+    "B_prevalence": 0.0571
   },
   "per_seed": [
     {
@@ -52,42 +55,48 @@
       "auprc_hour_B_external": 0.07209767199686412,
       "matched_B": {
         "NEWS2>=5": {
-          "target_rate": 49.10301585315252,
+          "target_rate": 49.11213328171444,
           "model": {
             "sensitivity_early": 0.8056042031523643,
             "median_lead_h": 25.0,
-            "alerts_per_100_patient_days": 49.10301585315252,
-            "false_alerts_per_100_patient_days": 44.7213019739052,
-            "alerts_per_early_catch": 16.882608695652173,
+            "alerts_per_100_patient_days": 48.96707523496519,
+            "false_alerts_per_100_patient_days": 44.58536135571787,
+            "alerts_per_early_catch": 16.83586956521739,
             "n_patients": 20000,
             "n_sepsis": 1142,
-            "threshold": 0.015577569270784958
+            "threshold": 0.01564033885599868,
+            "sensitivity_min6h": 0.648861646234676,
+            "false_alerts_fraction": 0.9105171411969785
           }
         },
         "NEWS2>=7": {
-          "target_rate": 17.507887058637564,
+          "target_rate": 17.54027257396702,
           "model": {
-            "sensitivity_early": 0.553415061295972,
+            "sensitivity_early": 0.5490367775831874,
             "median_lead_h": 26.0,
-            "alerts_per_100_patient_days": 17.507887058637564,
-            "false_alerts_per_100_patient_days": 14.514032048791089,
-            "alerts_per_early_catch": 8.762658227848101,
+            "alerts_per_100_patient_days": 17.327686704296223,
+            "false_alerts_per_100_patient_days": 14.355961562526756,
+            "alerts_per_early_catch": 8.741626794258373,
             "n_patients": 20000,
             "n_sepsis": 1142,
-            "threshold": 0.03975851523617831
+            "threshold": 0.039993879750748924,
+            "sensitivity_min6h": 0.44220665499124345,
+            "false_alerts_fraction": 0.8284984491881044
           }
         },
         "qSOFA>=2": {
-          "target_rate": 19.6102245259532,
+          "target_rate": 19.704066299647636,
           "model": {
             "sensitivity_early": 0.5849387040280211,
             "median_lead_h": 26.0,
-            "alerts_per_100_patient_days": 19.6102245259532,
-            "false_alerts_per_100_patient_days": 16.445653390941246,
-            "alerts_per_early_catch": 9.285928143712574,
+            "alerts_per_100_patient_days": 19.48692954666702,
+            "false_alerts_per_100_patient_days": 16.328681231105637,
+            "alerts_per_early_catch": 9.22754491017964,
             "n_patients": 20000,
             "n_sepsis": 1142,
-            "threshold": 0.036156398799979186
+            "threshold": 0.03636121696358946,
+            "sensitivity_min6h": 0.4649737302977233,
+            "false_alerts_fraction": 0.8379299156391952
           }
         }
       }
@@ -100,42 +109,48 @@
       "auprc_hour_B_external": 0.06540019343154095,
       "matched_B": {
         "NEWS2>=5": {
-          "target_rate": 49.10301585315252,
+          "target_rate": 49.11213328171444,
           "model": {
             "sensitivity_early": 0.8029772329246935,
-            "median_lead_h": 26.0,
-            "alerts_per_100_patient_days": 49.10301585315252,
-            "false_alerts_per_100_patient_days": 44.737109022531634,
-            "alerts_per_early_catch": 16.93784078516903,
+            "median_lead_h": 25.0,
+            "alerts_per_100_patient_days": 48.98288228359163,
+            "false_alerts_per_100_patient_days": 44.623298272421316,
+            "alerts_per_early_catch": 16.896401308615047,
             "n_patients": 20000,
             "n_sepsis": 1142,
-            "threshold": 0.015012470734223519
+            "threshold": 0.015066124468103886,
+            "sensitivity_min6h": 0.6576182136602452,
+            "false_alerts_fraction": 0.9109978056021686
           }
         },
         "NEWS2>=7": {
-          "target_rate": 17.507887058637564,
+          "target_rate": 17.54027257396702,
           "model": {
-            "sensitivity_early": 0.5367775831873906,
-            "median_lead_h": 26.0,
-            "alerts_per_100_patient_days": 17.507887058637564,
-            "false_alerts_per_100_patient_days": 14.533000507142809,
-            "alerts_per_early_catch": 9.03425774877651,
+            "sensitivity_early": 0.5341506129597198,
+            "median_lead_h": 27.0,
+            "alerts_per_100_patient_days": 17.32452529457094,
+            "false_alerts_per_100_patient_days": 14.36228438197733,
+            "alerts_per_early_catch": 8.98360655737705,
             "n_patients": 20000,
             "n_sepsis": 1142,
-            "threshold": 0.036836507670018226
+            "threshold": 0.03720582529983121,
+            "sensitivity_min6h": 0.436077057793345,
+            "false_alerts_fraction": 0.8290145985401459
           }
         },
         "qSOFA>=2": {
-          "target_rate": 19.6102245259532,
+          "target_rate": 19.704066299647636,
           "model": {
-            "sensitivity_early": 0.5612959719789843,
+            "sensitivity_early": 0.5595446584938704,
             "median_lead_h": 26.0,
-            "alerts_per_100_patient_days": 19.6102245259532,
-            "false_alerts_per_100_patient_days": 16.518365814622836,
-            "alerts_per_early_catch": 9.677067082683307,
+            "alerts_per_100_patient_days": 19.474283907765873,
+            "false_alerts_per_100_patient_days": 16.388748015886083,
+            "alerts_per_early_catch": 9.640062597809077,
             "n_patients": 20000,
             "n_sepsis": 1142,
-            "threshold": 0.03373377528876802
+            "threshold": 0.03393812852805176,
+            "sensitivity_min6h": 0.44833625218914186,
+            "false_alerts_fraction": 0.8415584415584415
           }
         }
       }
@@ -148,42 +163,48 @@
       "auprc_hour_B_external": 0.06460307661799113,
       "matched_B": {
         "NEWS2>=5": {
-          "target_rate": 49.10301585315252,
+          "target_rate": 49.11213328171444,
           "model": {
             "sensitivity_early": 0.8073555166374781,
             "median_lead_h": 25.0,
-            "alerts_per_100_patient_days": 49.10301585315252,
-            "false_alerts_per_100_patient_days": 44.746593251707495,
-            "alerts_per_early_catch": 16.845986984815617,
+            "alerts_per_100_patient_days": 49.01765779056978,
+            "false_alerts_per_100_patient_days": 44.66439659885004,
+            "alerts_per_early_catch": 16.816702819956618,
             "n_patients": 20000,
             "n_sepsis": 1142,
-            "threshold": 0.015515113899380768
+            "threshold": 0.01554968159377381,
+            "sensitivity_min6h": 0.658493870402802,
+            "false_alerts_fraction": 0.9111899387294422
           }
         },
         "NEWS2>=7": {
-          "target_rate": 17.507887058637564,
+          "target_rate": 17.54027257396702,
           "model": {
-            "sensitivity_early": 0.553415061295972,
+            "sensitivity_early": 0.5507880910683012,
             "median_lead_h": 26.0,
-            "alerts_per_100_patient_days": 17.507887058637564,
-            "false_alerts_per_100_patient_days": 14.495063590439369,
-            "alerts_per_early_catch": 8.762658227848101,
+            "alerts_per_100_patient_days": 17.356139391823806,
+            "false_alerts_per_100_patient_days": 14.355961562526756,
+            "alerts_per_early_catch": 8.728139904610494,
             "n_patients": 20000,
             "n_sepsis": 1142,
-            "threshold": 0.03735720383161972
+            "threshold": 0.037600093787314395,
+            "sensitivity_min6h": 0.44220665499124345,
+            "false_alerts_fraction": 0.8271402550091074
           }
         },
         "qSOFA>=2": {
-          "target_rate": 19.6102245259532,
+          "target_rate": 19.704066299647636,
           "model": {
-            "sensitivity_early": 0.5770577933450087,
+            "sensitivity_early": 0.5761821366024519,
             "median_lead_h": 26.0,
-            "alerts_per_100_patient_days": 19.6102245259532,
-            "false_alerts_per_100_patient_days": 16.46778325901825,
-            "alerts_per_early_catch": 9.412746585735963,
+            "alerts_per_100_patient_days": 19.518543643919887,
+            "false_alerts_per_100_patient_days": 16.38242519643551,
+            "alerts_per_early_catch": 9.382978723404255,
             "n_patients": 20000,
             "n_sepsis": 1142,
-            "threshold": 0.03416327753713462
+            "threshold": 0.034291921929601246,
+            "sensitivity_min6h": 0.46234676007005254,
+            "false_alerts_fraction": 0.8393262066731453
           }
         }
       }
@@ -196,42 +217,48 @@
       "auprc_hour_B_external": 0.06705994480749071,
       "matched_B": {
         "NEWS2>=5": {
-          "target_rate": 49.10301585315252,
+          "target_rate": 49.11213328171444,
           "model": {
             "sensitivity_early": 0.7959719789842382,
             "median_lead_h": 25.0,
-            "alerts_per_100_patient_days": 49.10301585315252,
-            "false_alerts_per_100_patient_days": 44.80982144621323,
-            "alerts_per_early_catch": 17.086908690869087,
+            "alerts_per_100_patient_days": 48.9892051030422,
+            "false_alerts_per_100_patient_days": 44.6991721058282,
+            "alerts_per_early_catch": 17.047304730473048,
             "n_patients": 20000,
             "n_sepsis": 1142,
-            "threshold": 0.014867979947079522
+            "threshold": 0.014892895807222403,
+            "sensitivity_min6h": 0.6646234676007006,
+            "false_alerts_fraction": 0.9124290139390812
           }
         },
         "NEWS2>=7": {
-          "target_rate": 17.507887058637564,
+          "target_rate": 17.54027257396702,
           "model": {
-            "sensitivity_early": 0.5350262697022767,
+            "sensitivity_early": 0.5332749562171629,
             "median_lead_h": 27.0,
-            "alerts_per_100_patient_days": 17.507887058637564,
-            "false_alerts_per_100_patient_days": 14.57093742384625,
-            "alerts_per_early_catch": 9.063829787234043,
+            "alerts_per_100_patient_days": 17.384592079351386,
+            "false_alerts_per_100_patient_days": 14.457126673735932,
+            "alerts_per_early_catch": 9.029556650246306,
             "n_patients": 20000,
             "n_sepsis": 1142,
-            "threshold": 0.037310870970391825
+            "threshold": 0.03758917055357122,
+            "sensitivity_min6h": 0.43345008756567427,
+            "false_alerts_fraction": 0.8316057464993636
           }
         },
         "qSOFA>=2": {
-          "target_rate": 19.6102245259532,
+          "target_rate": 19.704066299647636,
           "model": {
             "sensitivity_early": 0.5577933450087565,
             "median_lead_h": 26.0,
-            "alerts_per_100_patient_days": 19.6102245259532,
-            "false_alerts_per_100_patient_days": 16.575271189678,
-            "alerts_per_early_catch": 9.737833594976452,
+            "alerts_per_100_patient_days": 19.55964197034861,
+            "false_alerts_per_100_patient_days": 16.527850043798697,
+            "alerts_per_early_catch": 9.712715855572998,
             "n_patients": 20000,
             "n_sepsis": 1142,
-            "threshold": 0.03384531618223251
+            "threshold": 0.033926815616264025,
+            "sensitivity_min6h": 0.44921190893169877,
+            "false_alerts_fraction": 0.8449975755616616
           }
         }
       }
@@ -244,42 +271,48 @@
       "auprc_hour_B_external": 0.07219153488259879,
       "matched_B": {
         "NEWS2>=5": {
-          "target_rate": 49.10301585315252,
+          "target_rate": 49.11213328171444,
           "model": {
-            "sensitivity_early": 0.7942206654991243,
+            "sensitivity_early": 0.7933450087565674,
             "median_lead_h": 26.0,
-            "alerts_per_100_patient_days": 49.10301585315252,
-            "false_alerts_per_100_patient_days": 44.78453016841093,
-            "alerts_per_early_catch": 17.124586549062844,
+            "alerts_per_100_patient_days": 48.95759100578934,
+            "false_alerts_per_100_patient_days": 44.64226673077303,
+            "alerts_per_early_catch": 17.09271523178808,
             "n_patients": 20000,
             "n_sepsis": 1142,
-            "threshold": 0.016703367519109617
+            "threshold": 0.01676136749098763,
+            "sensitivity_min6h": 0.647985989492119,
+            "false_alerts_fraction": 0.9118558698178999
           }
         },
         "NEWS2>=7": {
-          "target_rate": 17.507887058637564,
+          "target_rate": 17.54027257396702,
           "model": {
-            "sensitivity_early": 0.5367775831873906,
+            "sensitivity_early": 0.5341506129597198,
             "median_lead_h": 27.0,
-            "alerts_per_100_patient_days": 17.507887058637564,
-            "false_alerts_per_100_patient_days": 14.526677687692239,
-            "alerts_per_early_catch": 9.03425774877651,
+            "alerts_per_100_patient_days": 17.36246221127438,
+            "false_alerts_per_100_patient_days": 14.393898479230197,
+            "alerts_per_early_catch": 9.00327868852459,
             "n_patients": 20000,
             "n_sepsis": 1142,
-            "threshold": 0.03734131684809422
+            "threshold": 0.03751346866065135,
+            "sensitivity_min6h": 0.43345008756567427,
+            "false_alerts_fraction": 0.8290240349599416
           }
         },
         "qSOFA>=2": {
-          "target_rate": 19.6102245259532,
+          "target_rate": 19.704066299647636,
           "model": {
-            "sensitivity_early": 0.5630472854640981,
+            "sensitivity_early": 0.5612959719789843,
             "median_lead_h": 26.0,
-            "alerts_per_100_patient_days": 19.6102245259532,
-            "false_alerts_per_100_patient_days": 16.499397356271118,
-            "alerts_per_early_catch": 9.64696734059098,
+            "alerts_per_100_patient_days": 19.55964197034861,
+            "false_alerts_per_100_patient_days": 16.455137620117107,
+            "alerts_per_early_catch": 9.65210608424337,
             "n_patients": 20000,
             "n_sepsis": 1142,
-            "threshold": 0.03455641147573234
+            "threshold": 0.03459855580771845,
+            "sensitivity_min6h": 0.44833625218914186,
+            "false_alerts_fraction": 0.8412801034427025
           }
         }
       }
@@ -288,58 +321,62 @@
   "baselines": {
     "B": {
       "NEWS2>=5": {
-        "sensitivity_early": 0.6830122591943958,
-        "median_lead_h": 20.0,
-        "alerts_per_100_patient_days": 49.10301585315252,
-        "false_alerts_per_100_patient_days": 45.83727960693139,
-        "alerts_per_early_catch": 19.912820512820513,
+        "sensitivity_early": 0.680385288966725,
+        "median_lead_h": 19.0,
+        "alerts_per_100_patient_days": 49.020819200295065,
+        "false_alerts_per_100_patient_days": 45.77721282215095,
+        "alerts_per_early_catch": 19.956241956241957,
         "n_patients": 20000,
         "n_sepsis": 1142,
         "threshold": 5.0,
+        "sensitivity_min6h": 0.5227670753064798,
+        "false_alerts_fraction": 0.9338320650070941,
         "ci95": {
           "sensitivity_early": [
-            0.6542171635049684,
-            0.7081496539343238
+            0.6536740841113461,
+            0.7066019502091707
           ],
           "median_lead_h": [
-            18.0,
+            17.0,
             22.0
           ],
           "alerts_per_100_patient_days": [
-            48.449591005013566,
-            49.78151066846108
+            48.364015892627364,
+            49.70449032258502
           ],
           "alerts_per_early_catch": [
-            18.715109936377246,
-            21.16943382955628
+            18.719946172248804,
+            21.271442412921242
           ]
         }
       },
       "NEWS2>=7": {
         "sensitivity_early": 0.3712784588441331,
-        "median_lead_h": 16.0,
-        "alerts_per_100_patient_days": 17.507887058637564,
-        "false_alerts_per_100_patient_days": 15.901890918191938,
-        "alerts_per_early_catch": 13.06132075471698,
+        "median_lead_h": 15.0,
+        "alerts_per_100_patient_days": 17.44465886413183,
+        "false_alerts_per_100_patient_days": 15.838662723686204,
+        "alerts_per_early_catch": 13.014150943396226,
         "n_patients": 20000,
         "n_sepsis": 1142,
         "threshold": 7.0,
+        "sensitivity_min6h": 0.27495621716287216,
+        "false_alerts_fraction": 0.9079376585719463,
         "ci95": {
           "sensitivity_early": [
-            0.34355694503131673,
-            0.40017927655898894
+            0.34317926663446224,
+            0.3998439060939061
           ],
           "median_lead_h": [
-            13.975000000000001,
-            18.5
+            13.0,
+            18.0
           ],
           "alerts_per_100_patient_days": [
-            17.035912649150593,
-            18.026732874709175
+            16.97091370185403,
+            17.9603638840006
           ],
           "alerts_per_early_catch": [
-            11.977515573857039,
-            14.2269609375
+            11.921522501461135,
+            14.174057404891306
           ]
         }
       },
@@ -352,6 +389,8 @@
         "n_patients": 20000,
         "n_sepsis": 1142,
         "threshold": 2.0,
+        "sensitivity_min6h": 0.24080560420315236,
+        "false_alerts_fraction": 0.9329356762856682,
         "ci95": {
           "sensitivity_early": [
             0.2869833768602578,
@@ -380,6 +419,8 @@
         "n_patients": 20000,
         "n_sepsis": 1142,
         "threshold": 1.0,
+        "sensitivity_min6h": 0.681260945709282,
+        "false_alerts_fraction": 0.9498986084889168,
         "ci95": {
           "sensitivity_early": [
             0.8496951415479831,
@@ -402,24 +443,28 @@
     },
     "A_val": {
       "NEWS2>=5": {
-        "sensitivity_early": 0.699438202247191,
-        "median_lead_h": 22.0,
-        "alerts_per_100_patient_days": 57.74389655505162,
-        "false_alerts_per_100_patient_days": 52.61796776995079,
-        "alerts_per_early_catch": 15.02008032128514,
+        "sensitivity_early": 0.702247191011236,
+        "median_lead_h": 21.5,
+        "alerts_per_100_patient_days": 57.71301746598475,
+        "false_alerts_per_100_patient_days": 52.58708868088391,
+        "alerts_per_early_catch": 14.952,
         "n_patients": 4067,
         "n_sepsis": 356,
-        "threshold": 5.0
+        "threshold": 5.0,
+        "sensitivity_min6h": 0.547752808988764,
+        "false_alerts_fraction": 0.9111824505082932
       },
       "NEWS2>=7": {
         "sensitivity_early": 0.33707865168539325,
-        "median_lead_h": 19.5,
-        "alerts_per_100_patient_days": 20.08684743800058,
-        "false_alerts_per_100_patient_days": 17.97162983691981,
-        "alerts_per_early_catch": 10.841666666666667,
+        "median_lead_h": 17.0,
+        "alerts_per_100_patient_days": 20.148605616134326,
+        "false_alerts_per_100_patient_days": 18.048827559586993,
+        "alerts_per_early_catch": 10.875,
         "n_patients": 4067,
         "n_sepsis": 356,
-        "threshold": 7.0
+        "threshold": 7.0,
+        "sensitivity_min6h": 0.2556179775280899,
+        "false_alerts_fraction": 0.8957854406130268
       },
       "qSOFA>=2": {
         "sensitivity_early": 0.31179775280898875,
@@ -429,7 +474,9 @@
         "alerts_per_early_catch": 14.585585585585585,
         "n_patients": 4067,
         "n_sepsis": 356,
-        "threshold": 2.0
+        "threshold": 2.0,
+        "sensitivity_min6h": 0.26685393258426965,
+        "false_alerts_fraction": 0.9215565163681284
       },
       "qSOFA>=1": {
         "sensitivity_early": 0.901685393258427,
@@ -439,22 +486,26 @@
         "alerts_per_early_catch": 19.8411214953271,
         "n_patients": 4067,
         "n_sepsis": 356,
-        "threshold": 1.0
+        "threshold": 1.0,
+        "sensitivity_min6h": 0.7752808988764045,
+        "false_alerts_fraction": 0.9235358769037525
       }
     }
   },
   "matched_primary_B": {
     "NEWS2>=5": {
-      "target_rate": 49.10301585315252,
+      "target_rate": 49.11213328171444,
       "model": {
         "sensitivity_early": 0.8056042031523643,
         "median_lead_h": 25.0,
-        "alerts_per_100_patient_days": 49.10301585315252,
-        "false_alerts_per_100_patient_days": 44.7213019739052,
-        "alerts_per_early_catch": 16.882608695652173,
+        "alerts_per_100_patient_days": 48.96707523496519,
+        "false_alerts_per_100_patient_days": 44.58536135571787,
+        "alerts_per_early_catch": 16.83586956521739,
         "n_patients": 20000,
         "n_sepsis": 1142,
-        "threshold": 0.015577569270784958,
+        "threshold": 0.01564033885599868,
+        "sensitivity_min6h": 0.648861646234676,
+        "false_alerts_fraction": 0.9105171411969785,
         "ci95": {
           "sensitivity_early": [
             0.7820258223747418,
@@ -465,58 +516,62 @@
             27.0
           ],
           "alerts_per_100_patient_days": [
-            48.408878110444306,
-            49.86494109480665
+            48.25863221450351,
+            49.735682715788286
           ],
           "alerts_per_early_catch": [
-            15.916218978207622,
-            17.934343112373966
+            15.869701909308363,
+            17.893601629570266
           ]
         }
       }
     },
     "NEWS2>=7": {
-      "target_rate": 17.507887058637564,
+      "target_rate": 17.54027257396702,
       "model": {
-        "sensitivity_early": 0.553415061295972,
+        "sensitivity_early": 0.5490367775831874,
         "median_lead_h": 26.0,
-        "alerts_per_100_patient_days": 17.507887058637564,
-        "false_alerts_per_100_patient_days": 14.514032048791089,
-        "alerts_per_early_catch": 8.762658227848101,
+        "alerts_per_100_patient_days": 17.327686704296223,
+        "false_alerts_per_100_patient_days": 14.355961562526756,
+        "alerts_per_early_catch": 8.741626794258373,
         "n_patients": 20000,
         "n_sepsis": 1142,
-        "threshold": 0.03975851523617831,
+        "threshold": 0.039993879750748924,
+        "sensitivity_min6h": 0.44220665499124345,
+        "false_alerts_fraction": 0.8284984491881044,
         "ci95": {
           "sensitivity_early": [
-            0.5255259569826499,
-            0.5819928719928721
+            0.5212099871959027,
+            0.5779540515780645
           ],
           "median_lead_h": [
             24.0,
             27.0
           ],
           "alerts_per_100_patient_days": [
-            16.887983056641875,
-            18.207662526422936
+            16.693607763663756,
+            18.01873579085673
           ],
           "alerts_per_early_catch": [
-            8.19348710982829,
-            9.386484705819294
+            8.18546137094041,
+            9.33829709301335
           ]
         }
       }
     },
     "qSOFA>=2": {
-      "target_rate": 19.6102245259532,
+      "target_rate": 19.704066299647636,
       "model": {
         "sensitivity_early": 0.5849387040280211,
         "median_lead_h": 26.0,
-        "alerts_per_100_patient_days": 19.6102245259532,
-        "false_alerts_per_100_patient_days": 16.445653390941246,
-        "alerts_per_early_catch": 9.285928143712574,
+        "alerts_per_100_patient_days": 19.48692954666702,
+        "false_alerts_per_100_patient_days": 16.328681231105637,
+        "alerts_per_early_catch": 9.22754491017964,
         "n_patients": 20000,
         "n_sepsis": 1142,
-        "threshold": 0.036156398799979186,
+        "threshold": 0.03636121696358946,
+        "sensitivity_min6h": 0.4649737302977233,
+        "false_alerts_fraction": 0.8379299156391952,
         "ci95": {
           "sensitivity_early": [
             0.5558459031214312,
@@ -527,14 +582,154 @@
             27.0
           ],
           "alerts_per_100_patient_days": [
-            18.987597154227643,
-            20.320384947568947
+            18.853443271393683,
+            20.212256299732264
           ],
           "alerts_per_early_catch": [
-            8.718218461787663,
-            9.895700379746835
+            8.66846939332076,
+            9.84711743119266
           ]
         }
+      }
+    }
+  },
+  "locked_matched_B": {
+    "NEWS2>=5": {
+      "target_rate_A_val": 57.787128997806434,
+      "threshold": 0.017224237186130018,
+      "model_B": {
+        "sensitivity_early": 0.7837127845884413,
+        "median_lead_h": 25.0,
+        "alerts_per_100_patient_days": 44.03527606351799,
+        "false_alerts_per_100_patient_days": 39.78317998300742,
+        "alerts_per_early_catch": 15.563128491620112,
+        "n_patients": 20000,
+        "n_sepsis": 1142,
+        "threshold": 0.017224237186130018,
+        "sensitivity_min6h": 0.62784588441331,
+        "false_alerts_fraction": 0.9034388685476344,
+        "ci95": {
+          "sensitivity_early": [
+            0.758251077971049,
+            0.8071206157177242
+          ],
+          "median_lead_h": [
+            23.0,
+            27.0
+          ],
+          "alerts_per_100_patient_days": [
+            43.365236378565086,
+            44.79108814530941
+          ],
+          "alerts_per_early_catch": [
+            14.647621136619227,
+            16.557587785437313
+          ]
+        }
+      },
+      "model_A_val": {
+        "sensitivity_early": 0.9213483146067416,
+        "median_lead_h": 26.0,
+        "alerts_per_100_patient_days": 57.66669883238444,
+        "false_alerts_per_100_patient_days": 49.854289298465694,
+        "alerts_per_early_catch": 11.387195121951219,
+        "n_patients": 4067,
+        "n_sepsis": 356,
+        "threshold": 0.017224237186130018,
+        "sensitivity_min6h": 0.7808988764044944,
+        "false_alerts_fraction": 0.864524765729585
+      }
+    },
+    "NEWS2>=7": {
+      "target_rate_A_val": 20.275377797105527,
+      "threshold": 0.05443337681370433,
+      "model_B": {
+        "sensitivity_early": 0.46672504378283713,
+        "median_lead_h": 25.0,
+        "alerts_per_100_patient_days": 11.921676074056023,
+        "false_alerts_per_100_patient_days": 9.405193932727835,
+        "alerts_per_early_catch": 7.075046904315197,
+        "n_patients": 20000,
+        "n_sepsis": 1142,
+        "threshold": 0.05443337681370433,
+        "sensitivity_min6h": 0.37565674255691767,
+        "false_alerts_fraction": 0.7889154070538318,
+        "ci95": {
+          "sensitivity_early": [
+            0.43815942720908874,
+            0.4963977585337382
+          ],
+          "median_lead_h": [
+            23.5,
+            27.0
+          ],
+          "alerts_per_100_patient_days": [
+            11.324950076136364,
+            12.53309465889501
+          ],
+          "alerts_per_early_catch": [
+            6.597759960006153,
+            7.602497912441847
+          ]
+        }
+      },
+      "model_A_val": {
+        "sensitivity_early": 0.651685393258427,
+        "median_lead_h": 25.0,
+        "alerts_per_100_patient_days": 19.947891537199652,
+        "false_alerts_per_100_patient_days": 14.528611405963524,
+        "alerts_per_early_catch": 5.568965517241379,
+        "n_patients": 4067,
+        "n_sepsis": 356,
+        "threshold": 0.05443337681370433,
+        "sensitivity_min6h": 0.5308988764044944,
+        "false_alerts_fraction": 0.728328173374613
+      }
+    },
+    "qSOFA>=2": {
+      "target_rate_A_val": 25.202248556281052,
+      "threshold": 0.0441475039738071,
+      "model_B": {
+        "sensitivity_early": 0.5245183887915937,
+        "median_lead_h": 25.0,
+        "alerts_per_100_patient_days": 15.361289855167918,
+        "false_alerts_per_100_patient_days": 12.52234392186049,
+        "alerts_per_early_catch": 8.111853088480801,
+        "n_patients": 20000,
+        "n_sepsis": 1142,
+        "threshold": 0.0441475039738071,
+        "sensitivity_min6h": 0.4194395796847636,
+        "false_alerts_fraction": 0.8151883103519242,
+        "ci95": {
+          "sensitivity_early": [
+            0.49572192513368984,
+            0.5534799465240642
+          ],
+          "median_lead_h": [
+            23.0,
+            27.0
+          ],
+          "alerts_per_100_patient_days": [
+            14.751970483421347,
+            16.010363825097695
+          ],
+          "alerts_per_early_catch": [
+            7.577495528343423,
+            8.661583333333333
+          ]
+        }
+      },
+      "model_A_val": {
+        "sensitivity_early": 0.7162921348314607,
+        "median_lead_h": 26.0,
+        "alerts_per_100_patient_days": 25.042941233233616,
+        "false_alerts_per_100_patient_days": 19.08327704332722,
+        "alerts_per_early_catch": 6.36078431372549,
+        "n_patients": 4067,
+        "n_sepsis": 356,
+        "threshold": 0.0441475039738071,
+        "sensitivity_min6h": 0.5926966292134831,
+        "false_alerts_fraction": 0.7620221948212085
       }
     }
   },
@@ -550,7 +745,9 @@
         "alerts_per_early_catch": 2.90990990990991,
         "n_patients": 4067,
         "n_sepsis": 356,
-        "threshold": 0.16708282043127823
+        "threshold": 0.16708282043127823,
+        "sensitivity_min6h": 0.2612359550561798,
+        "false_alerts_fraction": 0.4798761609907121
       },
       "B": {
         "sensitivity_early": 0.2084063047285464,
@@ -561,6 +758,8 @@
         "n_patients": 20000,
         "n_sepsis": 1142,
         "threshold": 0.16708282043127823,
+        "sensitivity_min6h": 0.1725043782837128,
+        "false_alerts_fraction": 0.6283185840707964,
         "ci95": {
           "sensitivity_early": [
             0.18521202420547944,
@@ -592,7 +791,9 @@
         "alerts_per_early_catch": 3.761627906976744,
         "n_patients": 4067,
         "n_sepsis": 356,
-        "threshold": 0.09636982961354651
+        "threshold": 0.09636982961354651,
+        "sensitivity_min6h": 0.3904494382022472,
+        "false_alerts_fraction": 0.60741885625966
       },
       "B": {
         "sensitivity_early": 0.3231173380035026,
@@ -603,6 +804,8 @@
         "n_patients": 20000,
         "n_sepsis": 1142,
         "threshold": 0.09636982961354651,
+        "sensitivity_min6h": 0.2626970227670753,
+        "false_alerts_fraction": 0.7039787798408489,
         "ci95": {
           "sensitivity_early": [
             0.2966306494125235,
@@ -634,7 +837,9 @@
         "alerts_per_early_catch": 5.581896551724138,
         "n_patients": 4067,
         "n_sepsis": 356,
-        "threshold": 0.05440471095327378
+        "threshold": 0.05440471095327378,
+        "sensitivity_min6h": 0.5308988764044944,
+        "false_alerts_fraction": 0.7289575289575291
       },
       "B": {
         "sensitivity_early": 0.46672504378283713,
@@ -645,6 +850,8 @@
         "n_patients": 20000,
         "n_sepsis": 1142,
         "threshold": 0.05440471095327378,
+        "sensitivity_min6h": 0.37565674255691767,
+        "false_alerts_fraction": 0.7889154070538318,
         "ci95": {
           "sensitivity_early": [
             0.43815942720908874,
@@ -671,22 +878,26 @@
       "model_at_NEWS2>=5_rate": {
         "sensitivity_early": 0.5052539404553416,
         "median_lead_h": 5.0,
-        "alerts_per_100_patient_days": 49.10301585315252,
-        "false_alerts_per_100_patient_days": 47.27888244166211,
-        "alerts_per_early_catch": 26.91854419410745,
+        "alerts_per_100_patient_days": 48.96707523496519,
+        "false_alerts_per_100_patient_days": 47.142941823474786,
+        "alerts_per_early_catch": 26.844020797227035,
         "n_patients": 20000,
         "n_sepsis": 1142,
-        "threshold": 0.015577569270784958
+        "threshold": 0.01564033885599868,
+        "sensitivity_min6h": 0.22154115586690018,
+        "false_alerts_fraction": 0.9627477564723352
       },
       "NEWS2>=5": {
-        "sensitivity_early": 0.4071803852889667,
+        "sensitivity_early": 0.4098073555166375,
         "median_lead_h": 5.0,
-        "alerts_per_100_patient_days": 49.10301585315252,
-        "false_alerts_per_100_patient_days": 47.63296033089422,
-        "alerts_per_early_catch": 33.402150537634405,
+        "alerts_per_100_patient_days": 49.020819200295065,
+        "false_alerts_per_100_patient_days": 47.541279448860905,
+        "alerts_per_early_catch": 33.13247863247863,
         "n_patients": 20000,
         "n_sepsis": 1142,
-        "threshold": 5.0
+        "threshold": 5.0,
+        "sensitivity_min6h": 0.1646234676007005,
+        "false_alerts_fraction": 0.9698181349155166
       },
       "qSOFA>=2": {
         "sensitivity_early": 0.17075306479859895,
@@ -696,29 +907,35 @@
         "alerts_per_early_catch": 31.81025641025641,
         "n_patients": 20000,
         "n_sepsis": 1142,
-        "threshold": 2.0
+        "threshold": 2.0,
+        "sensitivity_min6h": 0.07530647985989491,
+        "false_alerts_fraction": 0.9685635982589069
       }
     },
     "24": {
       "model_at_NEWS2>=5_rate": {
         "sensitivity_early": 0.7802101576182137,
         "median_lead_h": 9.0,
-        "alerts_per_100_patient_days": 49.10301585315252,
-        "false_alerts_per_100_patient_days": 46.21981018369108,
-        "alerts_per_early_catch": 17.432098765432098,
+        "alerts_per_100_patient_days": 48.96707523496519,
+        "false_alerts_per_100_patient_days": 46.083869565503754,
+        "alerts_per_early_catch": 17.383838383838384,
         "n_patients": 20000,
         "n_sepsis": 1142,
-        "threshold": 0.015577569270784958
+        "threshold": 0.01564033885599868,
+        "sensitivity_min6h": 0.5148861646234676,
+        "false_alerts_fraction": 0.9411195041642456
       },
       "NEWS2>=5": {
-        "sensitivity_early": 0.6042031523642732,
+        "sensitivity_early": 0.6033274956217163,
         "median_lead_h": 8.0,
-        "alerts_per_100_patient_days": 49.10301585315252,
-        "false_alerts_per_100_patient_days": 46.89319045517714,
-        "alerts_per_early_catch": 22.51014492753623,
+        "alerts_per_100_patient_days": 49.020819200295065,
+        "false_alerts_per_100_patient_days": 46.81415521204497,
+        "alerts_per_early_catch": 22.505079825834542,
         "n_patients": 20000,
         "n_sepsis": 1142,
-        "threshold": 5.0
+        "threshold": 5.0,
+        "sensitivity_min6h": 0.3660245183887916,
+        "false_alerts_fraction": 0.9549851670321167
       },
       "qSOFA>=2": {
         "sensitivity_early": 0.2513134851138354,
@@ -728,29 +945,35 @@
         "alerts_per_early_catch": 21.613240418118465,
         "n_patients": 20000,
         "n_sepsis": 1142,
-        "threshold": 2.0
+        "threshold": 2.0,
+        "sensitivity_min6h": 0.15674255691768826,
+        "false_alerts_fraction": 0.9535708528131549
       }
     },
     "48": {
       "model_at_NEWS2>=5_rate": {
         "sensitivity_early": 0.8056042031523643,
         "median_lead_h": 25.0,
-        "alerts_per_100_patient_days": 49.10301585315252,
-        "false_alerts_per_100_patient_days": 44.7213019739052,
-        "alerts_per_early_catch": 16.882608695652173,
+        "alerts_per_100_patient_days": 48.96707523496519,
+        "false_alerts_per_100_patient_days": 44.58536135571787,
+        "alerts_per_early_catch": 16.83586956521739,
         "n_patients": 20000,
         "n_sepsis": 1142,
-        "threshold": 0.015577569270784958
+        "threshold": 0.01564033885599868,
+        "sensitivity_min6h": 0.648861646234676,
+        "false_alerts_fraction": 0.9105171411969785
       },
       "NEWS2>=5": {
-        "sensitivity_early": 0.6830122591943958,
-        "median_lead_h": 20.0,
-        "alerts_per_100_patient_days": 49.10301585315252,
-        "false_alerts_per_100_patient_days": 45.83727960693139,
-        "alerts_per_early_catch": 19.912820512820513,
+        "sensitivity_early": 0.680385288966725,
+        "median_lead_h": 19.0,
+        "alerts_per_100_patient_days": 49.020819200295065,
+        "false_alerts_per_100_patient_days": 45.77721282215095,
+        "alerts_per_early_catch": 19.956241956241957,
         "n_patients": 20000,
         "n_sepsis": 1142,
-        "threshold": 5.0
+        "threshold": 5.0,
+        "sensitivity_min6h": 0.5227670753064798,
+        "false_alerts_fraction": 0.9338320650070941
       },
       "qSOFA>=2": {
         "sensitivity_early": 0.3134851138353765,
@@ -760,7 +983,9 @@
         "alerts_per_early_catch": 17.3268156424581,
         "n_patients": 20000,
         "n_sepsis": 1142,
-        "threshold": 2.0
+        "threshold": 2.0,
+        "sensitivity_min6h": 0.24080560420315236,
+        "false_alerts_fraction": 0.9329356762856682
       }
     }
   },
@@ -776,12 +1001,14 @@
     "matched_NEWS2>=5": {
       "sensitivity_early": 0.7863397548161121,
       "median_lead_h": 24.0,
-      "alerts_per_100_patient_days": 49.10301585315252,
-      "false_alerts_per_100_patient_days": 44.923632196323545,
-      "alerts_per_early_catch": 17.29621380846325,
+      "alerts_per_100_patient_days": 49.020819200295065,
+      "false_alerts_per_100_patient_days": 44.84143554346609,
+      "alerts_per_early_catch": 17.267260579064587,
       "n_patients": 20000,
       "n_sepsis": 1142,
-      "threshold": 0.01814525032068843
+      "threshold": 0.018177700321747058,
+      "sensitivity_min6h": 0.5989492119089317,
+      "false_alerts_fraction": 0.9147426802528054
     }
   },
   "curve_B": [
@@ -1079,12 +1306,12 @@
     "note": "our re-implementation of the CinC-2019 utility, not the official scorer; 0 = never alert, 1 = ideal",
     "baselines_B": {
       "NEWS2>=5": {
-        "utility_raw": -9359.633333333335,
-        "utility_normalised": 0.048865928810129605
+        "utility_raw": -9354.33888888889,
+        "utility_normalised": 0.04915810773523008
       },
       "NEWS2>=7": {
-        "utility_raw": -9463.183333333334,
-        "utility_normalised": 0.04315142410399481
+        "utility_raw": -9456.75,
+        "utility_normalised": 0.04350645368979368
       },
       "qSOFA>=2": {
         "utility_raw": -9987.222222222223,
@@ -1105,22 +1332,22 @@
       ]
     },
     "sens_early_at_NEWS2>=5_rate": {
-      "mean": 0.8012259194395795,
-      "sd": 0.005224670364334946,
+      "mean": 0.8010507880910683,
+      "sd": 0.005465669539168882,
       "values": [
         0.8056042031523643,
         0.8029772329246935,
         0.8073555166374781,
         0.7959719789842382,
-        0.7942206654991243
+        0.7933450087565674
       ]
     },
     "median_lead_h_at_NEWS2>=5_rate": {
-      "mean": 25.4,
-      "sd": 0.4898979485566356,
+      "mean": 25.2,
+      "sd": 0.4,
       "values": [
         25.0,
-        26.0,
+        25.0,
         25.0,
         25.0,
         26.0

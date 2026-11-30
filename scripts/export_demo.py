@@ -17,7 +17,7 @@ from sepsiswatch import metrics as M  # noqa: E402
 from sepsiswatch.features import add_baselines, add_features  # noqa: E402
 from sepsiswatch.names import pretty  # noqa: E402
 
-SEED, N_SEPTIC, N_CONTROL = 7, 12, 8
+SEED, N_SEPTIC, N_CONTROL = 7, 12, 8  # filters below: stay 30-120 h; septic onset >= 24 h
 cfg = json.load(open(ROOT / "configs/default.json"))
 res = json.load(open(ROOT / "results/results.json"))
 df = pd.read_pickle(ROOT / "data/processed/setB.pkl")
@@ -66,7 +66,18 @@ assert np.allclose(sB[coh.starts[i0]: coh.starts[i0] + coh.lengths[i0]], out[0][
 presets = [{"key": "low", "label": "Low-noise", "threshold": res["budget_points"][0]["threshold"], "target": res["budget_points"][0]["target_A_val_rate"]},
            {"key": "balanced", "label": "Balanced", "threshold": res["budget_points"][1]["threshold"], "target": res["budget_points"][1]["target_A_val_rate"]},
            {"key": "sensitive", "label": "Sensitive", "threshold": res["budget_points"][2]["threshold"], "target": res["budget_points"][2]["target_A_val_rate"]},
-           {"key": "news5", "label": "Matches NEWS2>=5 burden", "threshold": res["matched_primary_B"]["NEWS2>=5"]["model"]["threshold"], "target": None}]
+           {"key": "news5", "label": "Matches NEWS2>=5 workload (threshold locked on hospital A)", "threshold": res["locked_matched_B"]["NEWS2>=5"]["threshold"], "target": None}]
+# Python-computed scored alert accounting for every exported patient (JS parity test compares against this)
+for rec, i in zip(out, chosen):
+    sl = slice(coh.starts[i], coh.starts[i] + coh.lengths[i])
+    one = M.make_cohort(df["pid"].to_numpy()[sl], df["t"].to_numpy()[sl], df["SepsisLabel"].to_numpy()[sl])
+    rec["py"] = {}
+    series = {pr["key"]: (np.array(rec["risk"]), pr["threshold"]) for pr in presets}
+    series["base_qsofa2"] = (np.array(rec["qsofa"], dtype=float), 2)
+    series["base_news2_5"] = (np.array(rec["news2"], dtype=float), 5)
+    for k, (sc, th) in series.items():
+        a = M.alerts(one, sc, th)
+        rec["py"][k] = {"first_win": int(a.first_win[0]), "firings": int(a.firings[0]), "true_firings": int(a.true_firings[0])}
 web = ROOT / "web/data"
 web.mkdir(parents=True, exist_ok=True)
 json.dump({"seed": SEED, "patients": out, "presets": presets}, open(web / "patients.json", "w"), separators=(",", ":"))

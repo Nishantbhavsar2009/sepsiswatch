@@ -13,7 +13,7 @@ Definitions (repeated in README / write-up):
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 from numba import njit
@@ -52,7 +52,7 @@ def make_cohort(pid: np.ndarray, t: np.ndarray, label: np.ndarray) -> Cohort:
 
 
 @njit(cache=True)
-def _kernel(score, starts, lengths, onset, thr, refractory, window):
+def _kernel(score, starts, lengths, onset, thr, refractory, window, min_lead):
     n = len(starts)
     firings = np.zeros(n, np.int64)
     first_win = np.full(n, -1, np.int64)
@@ -66,7 +66,7 @@ def _kernel(score, starts, lengths, onset, thr, refractory, window):
             if v >= thr and k - last >= refractory:
                 firings[i] += 1
                 last = k
-                if on >= 0 and k >= on - window:
+                if on >= 0 and k >= on - window and k <= on - min_lead:
                     true_firings[i] += 1
                     if first_win[i] < 0:
                         first_win[i] = k
@@ -80,8 +80,8 @@ class Alerts:
     true_firings: np.ndarray
 
 
-def alerts(c: Cohort, score: np.ndarray, thr: float, refractory: int = 24, window: int = 48) -> Alerts:
-    f, fw, tf = _kernel(np.asarray(score, dtype=np.float64), c.starts, c.lengths, c.onset, float(thr), refractory, window)
+def alerts(c: Cohort, score: np.ndarray, thr: float, refractory: int = 24, window: int = 48, min_lead: int = 0) -> Alerts:
+    f, fw, tf = _kernel(np.asarray(score, dtype=np.float64), c.starts, c.lengths, c.onset, float(thr), refractory, window, min_lead)
     return Alerts(f, fw, tf)
 
 
@@ -105,13 +105,16 @@ def summarize(c: Cohort, a: Alerts, idx: np.ndarray | None = None) -> dict:
     }
 
 
-def alert_rate(c: Cohort, score: np.ndarray, thr: float, **kw) -> float:
+def alert_rate(c: Cohort, score: np.ndarray, thr: float, full_stay: bool = False, **kw) -> float:
+    """Firings per 100 patient-days. full_stay=True uses whole stays and ignores onset, so it needs no labels."""
+    if full_stay:
+        c = replace(c, onset=-np.ones_like(c.onset))
     a = alerts(c, score, thr, **kw)
     return float(a.firings.sum() / c.patient_days * 100)
 
 
 def threshold_for_alert_rate(c: Cohort, score: np.ndarray, target_per_100pd: float, iters: int = 40, **kw) -> float:
-    """Lowest threshold whose alert rate is <= target (bisection)."""
+    """Lowest threshold whose alert rate is <= target (bisection). Pass full_stay=True for a label-free rate."""
     lo, hi = float(np.nanmin(score)), float(np.nanmax(score)) + 1e-6
     for _ in range(iters):
         mid = (lo + hi) / 2
@@ -150,4 +153,6 @@ def utility(c: Cohort, pred: np.ndarray) -> dict:
     u = np.where(sep, np.where(pred > 0, tp, fn), np.where(pred > 0, U_FP, 0.0))
     u_none = np.where(sep, fn, 0.0).sum()
     u_best = np.where(sep, np.maximum(tp, fn), 0.0).sum()
+    if u_best == u_none:  # no septic patients: normalisation undefined
+        return {"utility_raw": float(u.sum()), "utility_normalised": float("nan")}
     return {"utility_raw": float(u.sum()), "utility_normalised": float((u.sum() - u_none) / (u_best - u_none))}

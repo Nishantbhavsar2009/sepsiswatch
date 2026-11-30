@@ -38,6 +38,8 @@ def at_thr(coh, score, thr, boot=0, seed=0, window=48):
     a = M.alerts(coh, score, thr, window=window)
     out = M.summarize(coh, a)
     out["threshold"] = float(thr)
+    out["sensitivity_min6h"] = M.summarize(coh, M.alerts(coh, score, thr, window=window, min_lead=6))["sensitivity_early"]
+    out["false_alerts_fraction"] = out["false_alerts_per_100_patient_days"] / out["alerts_per_100_patient_days"]
     if boot:
         out["ci95"] = M.bootstrap(coh, a, boot, seed)
     return out
@@ -85,8 +87,8 @@ def main():
         match = {}
         for name, col, k in [("NEWS2>=5", "news2", 5), ("NEWS2>=7", "news2", 7), ("qSOFA>=2", "qsofa", 2)]:
             sb = baseB[col].to_numpy()
-            rate = M.alert_rate(cohB, sb, k)
-            thr = M.threshold_for_alert_rate(cohB, sB, rate)
+            rate = M.alert_rate(cohB, sb, k, full_stay=True)  # label-free exposure: whole stays, no onset censoring
+            thr = M.threshold_for_alert_rate(cohB, sB, rate, full_stay=True)
             match[name] = {"target_rate": rate, "model": at_thr(cohB, sB, thr)}
         rec["matched_B"] = match
         per_seed.append(rec)
@@ -103,7 +105,10 @@ def main():
         "A_patients": int(len(cohA.starts)), "A_sepsis": int(cohA.septic.sum()),
         "B_patients": int(len(cohB.starts)), "B_sepsis": int(cohB.septic.sum()),
         "B_patient_days": float(cohB.patient_days), "A_val_patients": int(len(cVa.starts)),
-        "A_val_sepsis": int(cVa.septic.sum())}, "per_seed": per_seed}
+        "A_val_sepsis": int(cVa.septic.sum()),
+        "B_septic_labelled_from_first_row": int(sum(1 for i in np.flatnonzero(cohB.septic) if cohB.onset[i] == 6)),
+        "B_onset_beyond_recorded_stay": int(((cohB.onset >= cohB.lengths) & cohB.septic).sum()),
+        "B_prevalence": float(cohB.septic.mean())}, "per_seed": per_seed}
     # baselines at natural thresholds, on B and A-val
     res["baselines"] = {"B": {}, "A_val": {}}
     for name, col, k in [("NEWS2>=5", "news2", 5), ("NEWS2>=7", "news2", 7), ("qSOFA>=2", "qsofa", 2), ("qSOFA>=1", "qsofa", 1)]:
@@ -114,6 +119,13 @@ def main():
     for name, v in per_seed[cfg["seeds"].index(cfg["primary_seed"])]["matched_B"].items():
         res["matched_primary_B"][name] = {"target_rate": v["target_rate"],
                                           "model": at_thr(cohB, sB, v["model"]["threshold"], boot, bseed)}
+    # LOCKED external test: threshold matched to each baseline's alert rate on hospital-A validation (full stays), applied unchanged to B
+    res["locked_matched_B"] = {}
+    for name, col, k in [("NEWS2>=5", "news2", 5), ("NEWS2>=7", "news2", 7), ("qSOFA>=2", "qsofa", 2)]:
+        rateA = M.alert_rate(cVa, P["bVa"][col].to_numpy(), k, full_stay=True)
+        thr = M.threshold_for_alert_rate(cVa, sVa, rateA, full_stay=True)
+        res["locked_matched_B"][name] = {"target_rate_A_val": rateA, "threshold": thr,
+                                         "model_B": at_thr(cohB, sB, thr, boot, bseed), "model_A_val": at_thr(cVa, sVa, thr)}
     # budget operating points chosen on A-val, applied unchanged to B
     res["budget_points"] = []
     for bud in cfg["budgets_per_100_patient_days"]:
@@ -136,11 +148,11 @@ def main():
     m2.fit(XA.loc[~is_val, keep], dfA.loc[~is_val, "SepsisLabel"], eval_set=[(XA.loc[is_val, keep], dfA.loc[is_val, "SepsisLabel"])],
            eval_metric="auc", callbacks=[lgb.early_stopping(cfg["early_stopping_rounds"], verbose=False)])
     sB2 = m2.predict_proba(XB[keep])[:, 1]
-    rate5 = res["matched_primary_B"]["NEWS2>=5"]["target_rate"]
+    rate5 = res["matched_primary_B"]["NEWS2>=5"]["target_rate"]  # full-stay rate
     res["ablation_no_care_process_features"] = {
         "dropped": drop[:3] + ["...(all *_age)"], "n_features": len(keep),
         "auroc_hour_B_external": float(roc_auc_score(yB, sB2)),
-        "matched_NEWS2>=5": at_thr(cohB, sB2, M.threshold_for_alert_rate(cohB, sB2, rate5))}
+        "matched_NEWS2>=5": at_thr(cohB, sB2, M.threshold_for_alert_rate(cohB, sB2, rate5, full_stay=True))}
     # curve for the UI: sensitivity vs alert rate on B
     curve = []
     for thr in np.unique(np.quantile(sB, np.linspace(0.80, 0.9995, 40))):

@@ -1,25 +1,22 @@
 /* SepsisWatch demo: static replay of precomputed model scores. No network calls beyond two JSON files. */
 (function () {
   "use strict";
-  const REFRACTORY = 24, WINDOW = 48;
+  const WINDOW = 48;
   const $ = (id) => document.getElementById(id);
   const fmt = (v, d = 1) => (v === null || v === undefined || Number.isNaN(v) ? "n/a" : Number(v).toFixed(d));
   const pct = (v, d = 0) => (v * 100).toFixed(d) + "%";
   let DATA = null, RES = null, S = { pi: 0, hour: 0, preset: "balanced", timer: null, playing: true, speed: 200 };
 
   // ---- alert logic (identical rules to src/sepsiswatch/metrics.py) ----
-  function firings(series, thr, upto) {
-    const out = []; let last = -1e9;
-    for (let k = 0; k <= upto; k++) { const v = series[k]; if (v !== null && v >= thr && k - last >= REFRACTORY) { out.push(k); last = k; } }
-    return out;
-  }
+  const L = window.SWLogic;
+  const firings = (series, thr, upto) => L.scored(series, thr, patient().onset, upto);
   const preset = () => DATA.presets.find((p) => p.key === S.preset);
   const patient = () => DATA.patients[S.pi];
   function presetStats(key) {
     if (key === "low") return RES.budget_points[0].B;
     if (key === "balanced") return RES.budget_points[1].B;
     if (key === "sensitive") return RES.budget_points[2].B;
-    return RES.matched_primary_B["NEWS2>=5"].model;
+    return RES.locked_matched_B["NEWS2>=5"].model_B;
   }
 
   // ---- charts ----
@@ -79,7 +76,8 @@
     $("riskNow").textContent = pct(p.risk[h], p.risk[h] < 0.1 ? 1 : 0);
     const ours = firings(p.risk, pr.threshold, h), active = p.risk[h] >= pr.threshold;
     const st = $("alertState");
-    st.textContent = active ? "ALERT: risk above threshold" : ours.length ? "Alert fired earlier (risk now below threshold)" : "No alert";
+    const past = p.onset !== null && h > p.onset;
+    st.textContent = past ? "Past onset: alerts are no longer scored" : active ? "ALERT: risk above threshold" : ours.length ? "Alert fired earlier (risk now below threshold)" : "No alert";
     st.className = "alertstate" + (active || ours.length ? " on" : "");
     $("qsNow").textContent = p.qsofa[h]; $("nwNow").textContent = p.news2[h];
     $("vitals").innerHTML = VITALS.map(([k, label, unit, d]) => `<div class="vit"><small>${label}</small><b>${fmt(p[k][h], d)}</b> <small style="display:inline">${unit}</small>${spark(p[k], h, "#334155")}</div>`).join("");
@@ -90,25 +88,24 @@
   }
 
   function verdict() {
-    const p = patient(), h = S.hour, pr = preset();
-    const o = firings(p.risk, pr.threshold, h), q = firings(p.qsofa, 2, h), n = firings(p.news2, 5, h);
-    const rows = [];
-    const line = (name, f) => (f.length ? `${name}: first alert at hour ${f[0]}, ${f.length} alert${f.length > 1 ? "s" : ""} so far` : `${name}: no alert yet`);
-    rows.push(`<p><b class="good">${line("SepsisWatch", o)}</b></p><p>${line("NEWS2 &ge; 5", n)}</p><p>${line("qSOFA &ge; 2", q)}</p>`);
-    if (p.onset !== null && h >= p.onset) {
-      const lead = (f) => (f.length ? p.onset - f[0] : null);
-      const verd = (name, f) => { const l = lead(f); return l === null ? `${name}: missed` : l < 0 ? `${name}: late` : l > WINDOW ? `${name}: ${l} h early, but outside the ${WINDOW} h window (counted as a false alert)` : `${name}: caught ${l} h before onset`; };
-      rows.push(`<hr><p class="bad"><b>Sepsis onset at hour ${p.onset}.</b></p><p>${verd("SepsisWatch", o)}</p><p>${verd("NEWS2 &ge; 5", n)}</p><p>${verd("qSOFA &ge; 2", q)}</p>`);
-    } else if (p.onset === null && h >= p.n_hours - 1) {
-      rows.push(`<hr><p class="neutral"><b>This patient never met the sepsis label.</b> Every alert above was a false alarm: SepsisWatch ${o.length}, NEWS2 ${n.length}, qSOFA ${q.length}.</p>`);
+    const p = patient(), h = S.hour, pr = preset(), on = p.onset;
+    const sm = (series, thr) => L.summary(firings(series, thr, h), on);
+    const o = sm(p.risk, pr.threshold), q = sm(p.qsofa, 2), n = sm(p.news2, 5);
+    const line = (name, m) => `${name}: ${m.all.length ? m.all.length + " alert" + (m.all.length > 1 ? "s" : "") + " so far, first at hour " + m.all[0] : "no alert yet"}`;
+    const rows = [`<p><b class="good">${line("SepsisWatch", o)}</b></p><p>${line("NEWS2 &ge; 5", n)}</p><p>${line("qSOFA &ge; 2", q)}</p>`];
+    if (on !== null && h >= on) {
+      const verd = (name, m) => m.firstWin < 0 ? `${name}: <b>missed</b> (no alert in the ${L.WINDOW} h before onset)${m.falseCount ? "; " + m.falseCount + " earlier false alert" + (m.falseCount > 1 ? "s" : "") : ""}` : `${name}: <b>caught ${on - m.firstWin} h before onset</b> (first in-window alert at hour ${m.firstWin})${m.falseCount ? "; " + m.falseCount + " other alert" + (m.falseCount > 1 ? "s" : "") + " outside the window counted as false" : ""}`;
+      rows.push(`<hr><p class="bad"><b>Sepsis onset at hour ${on}.</b> Scoring stops here, exactly as in the evaluation; the curve keeps playing but later alerts are not counted.</p><p>${verd("SepsisWatch", o)}</p><p>${verd("NEWS2 &ge; 5", n)}</p><p>${verd("qSOFA &ge; 2", q)}</p>`);
+    } else if (on === null && h >= p.n_hours - 1) {
+      rows.push(`<hr><p class="neutral"><b>This patient never met the sepsis label.</b> Every alert above was a false alarm: SepsisWatch ${o.all.length}, NEWS2 ${n.all.length}, qSOFA ${q.all.length}.</p>`);
     } else rows.push('<p class="fine">Outcome is hidden until the replay reaches it.</p>');
     $("verdict").innerHTML = rows.join("");
   }
 
   function cost() {
     const pr = preset(), m = presetStats(pr.key), nw = RES.baselines.B["NEWS2>=5"], qs = RES.baselines.B["qSOFA>=2"];
-    const row = (name, s, cls) => `<tr class="${cls || ""}"><td>${name}</td><td>${pct(s.sensitivity_early)}</td><td>${fmt(s.alerts_per_100_patient_days)}</td><td>${fmt(s.alerts_per_early_catch)}</td></tr>`;
-    $("costBox").innerHTML = `<div class="cost"><table><thead><tr><th></th><th>Septic caught early</th><th>Alerts / 100 patient-days</th><th>Alerts per early catch</th></tr></thead><tbody>${row("SepsisWatch (this setting)", m, "us")}${pr.key !== "news5" ? row("SepsisWatch at NEWS2 &ge; 5 burden", RES.matched_primary_B["NEWS2>=5"].model, "us") : ""}${row("NEWS2 &ge; 5", nw)}${row("qSOFA &ge; 2", qs)}</tbody></table></div><p class="fine">Hospital B, ${RES.data.B_patients.toLocaleString()} patients (${RES.data.B_sepsis.toLocaleString()} septic). &ldquo;Early&rdquo; = alert in the 48 h before onset. ${pr.target ? "Threshold was set on hospital-A validation data for ~" + pr.target + " alerts/100 patient-days; on hospital B it realised " + fmt(m.alerts_per_100_patient_days) + "." : "Threshold set so the model fires as often as NEWS2 &ge; 5 on hospital B."}</p>`;
+    const row = (name, s, cls) => `<tr class="${cls || ""}"><td>${name}</td><td>${pct(s.sensitivity_early)}</td><td>${pct(s.sensitivity_min6h)}</td><td>${fmt(s.alerts_per_100_patient_days)}</td><td>${fmt(s.false_alerts_per_100_patient_days)}</td></tr>`;
+    $("costBox").innerHTML = `<div class="cost"><table><thead><tr><th></th><th>Septic caught in 48 h window</th><th>...with &ge; 6 h warning</th><th>Alerts / 100 pt-days</th><th>of which false</th></tr></thead><tbody>${row("SepsisWatch (this setting)", m, "us")}${row("NEWS2 &ge; 5", nw)}${row("qSOFA &ge; 2", qs)}</tbody></table></div><p class="fine">Hospital B, ${RES.data.B_patients.toLocaleString()} patients (${RES.data.B_sepsis.toLocaleString()} septic, ${pct(RES.data.B_prevalence, 1)} prevalence). Every SepsisWatch threshold was fixed on hospital-A validation data and applied unchanged. ${pr.target ? "This one targeted ~" + pr.target + " alerts/100 patient-days on validation and realised " + fmt(m.alerts_per_100_patient_days) + " on B." : "This one matches NEWS2 &ge; 5's alert rate on hospital-A validation; on B it fires " + fmt(m.alerts_per_100_patient_days) + " vs " + fmt(nw.alerts_per_100_patient_days) + "."}</p>`;
   }
 
   // ---- playback ----
@@ -126,40 +123,51 @@
 
   // ---- evaluation tab ----
   function evalTab() {
-    const r = RES, B = r.baselines.B, M = r.matched_primary_B, ci = (s, k) => `${pct(s.ci95[k][0])} to ${pct(s.ci95[k][1])}`;
-    const rows = ["NEWS2>=5", "NEWS2>=7", "qSOFA>=2"].map((k) => {
-      const m = M[k].model, b = B[k];
-      return `<tr class="us"><td>SepsisWatch @ ${k.replace(">=", " &ge; ")} burden</td><td>${pct(m.sensitivity_early, 1)} <small>(${ci(m, "sensitivity_early")})</small></td><td>${fmt(m.median_lead_h, 0)} h</td><td>${fmt(m.alerts_per_100_patient_days)}</td><td>${fmt(m.alerts_per_early_catch)}</td></tr>
-      <tr><td>${k.replace(">=", " &ge; ")} (baseline)</td><td>${pct(b.sensitivity_early, 1)} <small>(${ci(b, "sensitivity_early")})</small></td><td>${fmt(b.median_lead_h, 0)} h</td><td>${fmt(b.alerts_per_100_patient_days)}</td><td>${fmt(b.alerts_per_early_catch)}</td></tr>`;
-    }).join("");
+    const r = RES, B = r.baselines.B, LK = r.locked_matched_B, M = r.matched_primary_B;
+    const ci = (s, k) => `${pct(s.ci95[k][0])} to ${pct(s.ci95[k][1])}`;
+    const names = ["NEWS2>=5", "NEWS2>=7", "qSOFA>=2"], nm = (k) => k.replace(">=", " &ge; ");
+    const tr = (label, s, us) => `<tr class="${us ? "us" : ""}"><td>${label}</td><td>${pct(s.sensitivity_early, 1)} <small>(${s.ci95 ? ci(s, "sensitivity_early") : ""})</small></td><td>${pct(s.sensitivity_min6h, 1)}</td><td>${fmt(s.alerts_per_100_patient_days)}</td><td>${fmt(s.false_alerts_per_100_patient_days)}</td><td>${fmt(s.alerts_per_early_catch)}</td></tr>`;
+    const head = '<thead><tr><th></th><th>Septic caught in 48 h window (95% CI)</th><th>...with &ge; 6 h warning</th><th>Alerts / 100 pt-days</th><th>of which false</th><th>Firings per patient caught*</th></tr></thead>';
+    const locked = names.map((k) => tr(`SepsisWatch, threshold matched to ${nm(k)} on hospital A`, LK[k].model_B, true) + tr(`${nm(k)} (baseline)`, B[k])).join("");
+    const matched = names.map((k) => tr(`SepsisWatch matched to ${nm(k)} on hospital B`, M[k].model, true)).join("");
     const bud = r.budget_points.map((b) => `<tr><td>${b.target_A_val_rate}</td><td>${fmt(b.threshold, 3)}</td><td>${pct(b.A_val.sensitivity_early)} / ${fmt(b.A_val.alerts_per_100_patient_days)}</td><td>${pct(b.B.sensitivity_early)} / ${fmt(b.B.alerts_per_100_patient_days)}</td></tr>`).join("");
-    const ws = Object.entries(r.window_sensitivity_B).map(([w, v]) => `<tr><td>${w} h</td><td>${pct(v["model_at_NEWS2>=5_rate"].sensitivity_early)}</td><td>${pct(v["NEWS2>=5"].sensitivity_early)}</td><td>${pct(v["qSOFA>=2"].sensitivity_early)}</td></tr>`).join("");
-    const ss = r.seed_summary, ab = r.ablation_no_care_process_features, u = r.utility;
+    const ws = Object.entries(r.window_sensitivity_B).map(([w, v]) => `<tr><td>last ${w} h before onset</td><td>${pct(v["model_at_NEWS2>=5_rate"].sensitivity_early)}</td><td>${pct(v["NEWS2>=5"].sensitivity_early)}</td><td>${pct(v["qSOFA>=2"].sensitivity_early)}</td></tr>`).join("");
+    const ss = r.seed_summary, ab = r.ablation_no_care_process_features, u = r.utility, d = r.data;
+    const L5 = LK["NEWS2>=5"].model_B, Lq = LK["qSOFA>=2"].model_B;
     $("evalBody").innerHTML = `
     <div class="kpis">
-      <div class="kpi"><b>${pct(M["NEWS2>=5"].model.sensitivity_early)} vs ${pct(B["NEWS2>=5"].sensitivity_early)}</b><small>septic patients caught within 48 h before onset, SepsisWatch vs NEWS2 &ge; 5, <i>same alert burden</i> (${fmt(B["NEWS2>=5"].alerts_per_100_patient_days)} per 100 patient-days), external hospital B</small></div>
-      <div class="kpi"><b>${pct(M["qSOFA>=2"].model.sensitivity_early)} vs ${pct(B["qSOFA>=2"].sensitivity_early)}</b><small>vs qSOFA &ge; 2 at its alert burden (${fmt(B["qSOFA>=2"].alerts_per_100_patient_days)} per 100 patient-days)</small></div>
-      <div class="kpi"><b>${fmt(ss.auroc_hour_B_external.mean, 3)} &plusmn; ${fmt(ss.auroc_hour_B_external.sd, 3)}</b><small>hour-level AUROC on hospital B, mean &plusmn; sd over ${r.config.seeds.length} seeds (internal validation: ${fmt(r.per_seed[0].auroc_hour_A_val, 3)})</small></div>
+      <div class="kpi"><b>${pct(L5.sensitivity_early)} vs ${pct(B["NEWS2>=5"].sensitivity_early)}</b><small>septic patients caught in the 48 h before onset, SepsisWatch vs NEWS2 &ge; 5, hospital B. Threshold <i>locked on hospital A</i>; it fires ${fmt(L5.alerts_per_100_patient_days)} vs ${fmt(B["NEWS2>=5"].alerts_per_100_patient_days)} alerts per 100 patient-days.</small></div>
+      <div class="kpi"><b>${pct(Lq.sensitivity_early)} vs ${pct(B["qSOFA>=2"].sensitivity_early)}</b><small>vs qSOFA &ge; 2 (${fmt(Lq.alerts_per_100_patient_days)} vs ${fmt(B["qSOFA>=2"].alerts_per_100_patient_days)} alerts per 100 patient-days), same locked protocol</small></div>
+      <div class="kpi"><b>${fmt(ss.auroc_hour_B_external.mean, 3)} &plusmn; ${fmt(ss.auroc_hour_B_external.sd, 3)}</b><small>AUROC over all recorded patient-hours on hospital B (includes post-onset hours), mean &plusmn; sd over ${r.config.seeds.length} seeds; internal validation ${fmt(r.per_seed[0].auroc_hour_A_val, 3)}</small></div>
     </div>
-    <div class="card prose"><h2>Setup</h2>
-      <p>Train on hospital A (${r.data.A_patients.toLocaleString()} patients; 80/20 patient-level train/validation split). External test: hospital B (${r.data.B_patients.toLocaleString()} patients, ${r.data.B_sepsis.toLocaleString()} septic, ${fmt(r.data.B_patient_days, 0)} observed patient-days), never used for training or tuning. Early stopping and threshold selection use only the hospital-A validation split. Seeds ${r.config.seeds.join(", ")}; the primary seed (${r.config.primary_seed}) was fixed in advance. Intervals are 95% patient-level bootstrap (${r.config.bootstrap_iters} resamples).</p>
-      <h2>Headline: matched alert burden on hospital B</h2>
-      <p>Natural thresholds of different tools alert at very different rates, so we compare at the same burden: the model's threshold is set (label-free bisection) so it fires as often as each baseline.</p>
-      <table><thead><tr><th></th><th>Septic caught early (95% CI)</th><th>Median lead</th><th>Alerts / 100 pt-days</th><th>Alerts per early catch</th></tr></thead><tbody>${rows}</tbody></table>
-      <h2>Thresholds chosen on validation, applied unchanged to hospital B</h2>
+    <div class="card prose"><h2>Protocol: what touched hospital B</h2>
+      <ul>
+        <li><b>Model weights and early stopping:</b> hospital A only (${d.A_patients.toLocaleString()} patients; 80/20 patient-level split; seeds ${r.config.seeds.join(", ")}; primary seed ${r.config.primary_seed} fixed beforehand).</li>
+        <li><b>Locked external test (primary, table 1):</b> each threshold is chosen on hospital-A validation data only (to match a baseline's alert rate there, full stays) and applied unchanged to hospital B (${d.B_patients.toLocaleString()} patients, ${d.B_sepsis.toLocaleString()} septic, ${fmt(d.B_patient_days, 0)} observed patient-days). Intervals: 95% patient-level bootstrap, ${r.config.bootstrap_iters} resamples.</li>
+        <li><b>Retrospective operating-point comparison (table 2):</b> thresholds are adjusted <i>on hospital B scores</i> so the model fires as often as each baseline over whole stays. This uses no outcome labels but is threshold adaptation on the test hospital, so treat it as an oracle-style comparison, not an external test.</li>
+      </ul>
+      <p>Rules (identical for model and baselines): onset = first septic label + 6 h; septic patients observed up to onset; alerts re-fire after 24 h; &ldquo;caught&rdquo; = at least one alert within 48 h before onset (up to and including onset; the &ge; 6 h column requires the alert to precede onset by 6 h or more); earlier alerts count as false.</p>
+      <h2>Table 1: locked thresholds, hospital B</h2>
+      <table>${head}<tbody>${locked}</tbody></table>
+      <p class="fine">*All alert firings divided by patients caught. It includes repeat and false firings; it is not a false-alarm ratio. Use the &ldquo;of which false&rdquo; column for false-alert workload.</p>
+      <h2>Table 2: thresholds matched on hospital B (label-free, retrospective)</h2>
+      <table>${head}<tbody>${matched}</tbody></table>
+      <h2>Thresholds chosen on validation for a target alert budget, applied unchanged to hospital B</h2>
       <p>Shows dataset shift: the same threshold fires less often (and catches fewer) on the new hospital. Cells: sensitivity / alerts per 100 patient-days.</p>
       <table><thead><tr><th>Target alerts/100 pt-days (A-val)</th><th>Threshold</th><th>Hospital A validation</th><th>Hospital B</th></tr></thead><tbody>${bud}</tbody></table>
-      <h2>Sensitivity to the &ldquo;early&rdquo; window (hospital B)</h2>
-      <table><thead><tr><th>Window before onset</th><th>SepsisWatch (NEWS2&ge;5 burden)</th><th>NEWS2 &ge; 5</th><th>qSOFA &ge; 2</th></tr></thead><tbody>${ws}</tbody></table>
-      <p>Median lead times above are long because the window is wide and persistent-risk patients fire at its start; the 12 h row is the stricter test.</p>
-      <h2>Stability, ablation, utility</h2>
+      <h2>Sensitivity to the window (hospital B, table-2 threshold)</h2>
+      <table><thead><tr><th>Alert must fall in</th><th>SepsisWatch</th><th>NEWS2 &ge; 5</th><th>qSOFA &ge; 2</th></tr></thead><tbody>${ws}</tbody></table>
+      <p class="fine">&ldquo;Last 12 h&rdquo; means an alert in the final 12 hours up to onset, not 12 h of advance warning; see the &ge; 6 h column for that.</p>
+      <h2>Onset uncertainty, ablation, utility</h2>
       <ul>
-        <li>Across seeds, sensitivity at NEWS2 &ge; 5 burden: ${pct(ss["sens_early_at_NEWS2>=5_rate"].mean, 1)} &plusmn; ${pct(ss["sens_early_at_NEWS2>=5_rate"].sd, 1)}.</li>
-        <li>Ablation without time-in-stay, lab-ordering and &ldquo;hours since measured&rdquo; features (${ab.n_features} features): hour AUROC ${fmt(ab.auroc_hour_B_external, 3)}, early sensitivity ${pct(ab["matched_NEWS2>=5"].sensitivity_early, 1)} at NEWS2 &ge; 5 burden. Part of the signal is how clinicians chart and order tests.</li>
-        <li>CinC-2019 normalised utility (our re-implementation, 0 = never alert, 1 = ideal; threshold from hospital-A validation only): SepsisWatch ${fmt(u.model_B.utility_normalised, 3)} vs NEWS2 &ge; 5 ${fmt(u.baselines_B["NEWS2>=5"].utility_normalised, 3)}, NEWS2 &ge; 7 ${fmt(u.baselines_B["NEWS2>=7"].utility_normalised, 3)}, qSOFA &ge; 2 ${fmt(u.baselines_B["qSOFA>=2"].utility_normalised, 3)}. Modest in absolute terms.</li>
+        <li>${d.B_septic_labelled_from_first_row} of ${d.B_sepsis.toLocaleString()} septic hospital-B patients are labelled septic from their first recorded row, so their true onset may be earlier than our inferred one; ${d.B_onset_beyond_recorded_stay} inferred onsets fall after the recorded stay. All results use the inferred onset.</li>
+        <li>Across seeds, sensitivity at the table-2 NEWS2 &ge; 5 setting: ${pct(ss["sens_early_at_NEWS2>=5_rate"].mean, 1)} &plusmn; ${pct(ss["sens_early_at_NEWS2>=5_rate"].sd, 1)}.</li>
+        <li>Ablation without time-in-stay, lab-ordering and &ldquo;hours since measured&rdquo; features (${ab.n_features} features): AUROC ${fmt(ab.auroc_hour_B_external, 3)}, ${pct(ab["matched_NEWS2>=5"].sensitivity_early, 1)} at the table-2 NEWS2 &ge; 5 setting. Part of the signal is how clinicians chart and order tests.</li>
+        <li>CinC-2019 normalised utility (our re-implementation, 0 = never alert, 1 = ideal; threshold from hospital-A validation): SepsisWatch ${fmt(u.model_B.utility_normalised, 3)} vs NEWS2 &ge; 5 ${fmt(u.baselines_B["NEWS2>=5"].utility_normalised, 3)}, NEWS2 &ge; 7 ${fmt(u.baselines_B["NEWS2>=7"].utility_normalised, 3)}, qSOFA &ge; 2 ${fmt(u.baselines_B["qSOFA>=2"].utility_normalised, 3)}. Modest in absolute terms.</li>
+        <li>NEWS2 here lacks consciousness and oxygen items; vitals are rounded to the charting resolution before scoring.</li>
       </ul>
-      <h2>Sensitivity vs alert burden (hospital B)</h2><div id="curve" style="max-width:700px"></div>
-      <p class="fine">Reproduce: <code>python scripts/prepare_data.py &amp;&amp; python scripts/train_eval.py</code>. Config in <code>configs/default.json</code>; raw numbers in <code>results/results.json</code>.</p>
+      <h2>Sensitivity vs alert burden (hospital B, threshold sweep)</h2><div id="curve" style="max-width:700px"></div>
+      <p class="fine">Reproduce: see README. Config in <code>configs/default.json</code>; raw numbers in <code>results/results.json</code>.</p>
     </div>`;
     $("curve").innerHTML = curveChart();
   }
@@ -189,7 +197,7 @@
     $("presetSel").value = S.preset;
     // default case: first patient (in the seeded list) where the model alerts inside the window at the balanced setting
     const thr = preset().threshold;
-    const idx = DATA.patients.findIndex((p) => { const f = firings(p.risk, thr, p.n_hours - 1)[0]; return p.onset !== null && f !== undefined && p.onset - f >= 4 && p.onset - f <= WINDOW && !firings(p.qsofa, 2, p.n_hours - 1).length; });
+    const idx = DATA.patients.findIndex((p) => { const f = L.scored(p.risk, thr, p.onset, p.n_hours - 1)[0]; return p.onset !== null && f !== undefined && p.onset - f >= 4 && p.onset - f <= WINDOW && !L.scored(p.qsofa, 2, p.onset, p.n_hours - 1).length; });
     S.pi = Math.max(0, idx); sel.value = S.pi;
     sel.onchange = () => selectPatient(+sel.value);
     $("presetSel").onchange = () => { S.preset = $("presetSel").value; render(); };
