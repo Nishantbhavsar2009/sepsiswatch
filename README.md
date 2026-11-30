@@ -2,7 +2,7 @@
 
 **An early sepsis warning model for ICU patients, judged the way a hospital would judge it: against qSOFA and NEWS2, on a hospital it never saw, in alerts per 100 patient-days and hours of warning.**
 
-- Live demo (no install, plays on load): see the link in SUBMISSION_PACKAGE.md / repo "About"
+- Live demo (no install, plays on load): https://sepsiswatch.vercel.app
 - Built for the *AI for Medicine* student hackathon. **Research prototype, not a medical device. No claim of clinical validity.**
 
 > Built with Claude Code and Codex; the team reviewed, directed and tested all code.
