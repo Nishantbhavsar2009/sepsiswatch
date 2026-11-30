@@ -1,0 +1,25 @@
+{
+  "train_hospital": "A",
+  "external_hospital": "B",
+  "seeds": [0, 1, 2, 3, 4],
+  "primary_seed": 0,
+  "val_frac": 0.2,
+  "bootstrap_iters": 1000,
+  "budgets_per_100_patient_days": [5, 10, 20],
+  "lgbm": {
+    "objective": "binary",
+    "learning_rate": 0.05,
+    "n_estimators": 800,
+    "num_leaves": 63,
+    "min_child_samples": 200,
+    "subsample": 0.8,
+    "subsample_freq": 1,
+    "colsample_bytree": 0.7,
+    "reg_lambda": 5.0,
+    "n_jobs": 8,
+    "deterministic": true,
+    "force_row_wise": true,
+    "verbose": -1
+  },
+  "early_stopping_rounds": 40
+}

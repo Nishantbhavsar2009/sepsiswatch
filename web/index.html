@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SepsisWatch: early sepsis warning vs qSOFA and NEWS2 (research prototype)</title>
+<meta name="description" content="Replay held-out ICU patients hour by hour and see when a gradient-boosted early-warning model alerts compared with qSOFA and NEWS2, with the false-alarm cost shown. Research prototype on PhysioNet/CinC 2019; not a medical device.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo" aria-hidden="true"></span><div><h1>SepsisWatch</h1><p>Early sepsis warning, judged against qSOFA and NEWS2 on a hospital the model never saw</p></div></div>
+  <nav role="tablist" aria-label="Sections">
+    <button role="tab" id="tab-replay" aria-selected="true" data-tab="replay">Replay</button>
+    <button role="tab" id="tab-eval" aria-selected="false" data-tab="eval">Evaluation</button>
+    <button role="tab" id="tab-method" aria-selected="false" data-tab="method">Method &amp; limits</button>
+  </nav>
+</header>
+<div class="banner" role="note"><strong>Research prototype, not a medical device.</strong> Scores are precomputed by the trained model on de-identified held-out ICU records (PhysioNet/CinC 2019, hospital B). Nothing here should guide patient care.</div>
+
+<main>
+<section id="replay" class="panel" aria-labelledby="tab-replay">
+  <div class="controls">
+    <label>Held-out patient
+      <select id="patientSel" aria-label="Choose a held-out patient"></select>
+    </label>
+    <label>Alert setting
+      <select id="presetSel" aria-label="Choose an alert setting"></select>
+    </label>
+    <div class="btns">
+      <button id="playBtn" class="primary" aria-label="Play or pause">Pause</button>
+      <button id="restartBtn">Restart</button>
+      <button id="endBtn">Skip to end</button>
+      <label class="inline">Speed
+        <select id="speedSel"><option value="400">1x</option><option value="200" selected>2x</option><option value="80">5x</option></select>
+      </label>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="left">
+      <div class="card">
+        <div class="cardhead"><h2>Risk of sepsis, hour by hour</h2><span id="hourLabel" class="pill">ICU hour 0</span></div>
+        <div id="riskChart" class="chart" role="img" aria-label="Risk curve of the selected patient with alert markers"></div>
+        <ul class="legend">
+          <li><i class="k ours"></i>SepsisWatch alert</li>
+          <li><i class="k qs"></i>qSOFA &ge; 2 fires</li>
+          <li><i class="k nw"></i>NEWS2 &ge; 5 fires</li>
+          <li><i class="k on"></i>Clinical sepsis onset (revealed when reached)</li>
+        </ul>
+        <input id="hourSlider" type="range" min="0" max="0" value="0" aria-label="ICU hour">
+      </div>
+      <div class="card"><h2>Vital signs and labs (last observed value)</h2><div id="vitals" class="vitals"></div></div>
+    </div>
+    <div class="right">
+      <div class="card status" id="statusCard" aria-live="polite">
+        <div class="bigrisk"><span id="riskNow">0%</span><small>model risk now</small></div>
+        <div id="alertState" class="alertstate">No alert</div>
+        <div class="scores"><div><b id="qsNow">0</b><small>qSOFA (of 2*)</small></div><div><b id="nwNow">0</b><small>NEWS2*</small></div></div>
+      </div>
+      <div class="card"><h2>Why the model is concerned now</h2><div id="drivers" class="drivers"></div><p class="fine">Top contributors pushing risk up this hour (TreeSHAP, log-odds). Associations in this dataset, not causes.</p></div>
+      <div class="card" id="verdictCard" aria-live="polite"><h2>This patient so far</h2><div id="verdict"></div></div>
+      <div class="card"><h2>The cost of the alerts, across all 20,000 held-out patients</h2><div id="costBox"></div></div>
+    </div>
+  </div>
+  <p class="fine">*qSOFA and NEWS2 are computed from the dataset's vitals. It has no consciousness or oxygen-supplementation fields, so qSOFA tops out at 2 (needs RR &ge; 22 and SBP &le; 100) and NEWS2 omits those two items. Patients are a seeded random draw from hospital B (seed 7), including misses and false alarms; the table in the Evaluation tab, not this replay, is the evidence.</p>
+</section>
+
+<section id="eval" class="panel" hidden aria-labelledby="tab-eval"><div id="evalBody"></div></section>
+<section id="method" class="panel" hidden aria-labelledby="tab-method">
+  <div class="card prose">
+    <h2>What this is</h2>
+    <p>A gradient-boosted tree model (LightGBM) reads each ICU patient's hourly vitals and labs, carried forward and summarised over the last 6 hours, and outputs a risk score every hour. It was <b>trained only on hospital A</b> (PhysioNet/CinC Challenge 2019 training set A) and <b>evaluated on hospital B</b>, a different hospital system whose 20,000 patients were never used for training, tuning or early stopping.</p>
+    <h2>How alerts are scored</h2>
+    <ul>
+      <li><b>Onset</b>: first hour labelled septic, plus 6 h (the challenge labels start 6 h before onset). Septic patients are observed only up to onset.</li>
+      <li><b>Alert</b>: score at or above the threshold; once fired, it can fire again only after 24 h. Same rule for the model, qSOFA and NEWS2.</li>
+      <li><b>Early catch</b>: an alert within 48 h before onset (up to onset). <b>Lead time</b> = onset minus first such alert. An alert earlier than 48 h before onset counts as a false alert.</li>
+      <li><b>Cost</b>: alerts per 100 patient-days, and alerts fired per early catch.</li>
+    </ul>
+    <h2>Limitations (read these)</h2>
+    <ul>
+      <li>Retrospective data from two US hospital systems; ICU stays only. No prospective or clinical-workflow validation. No claim of clinical validity.</li>
+      <li>The sepsis label is a Sepsis-3 style, partly rule-derived label, not clinician adjudication. A model can learn the rule and its charting patterns.</li>
+      <li>Hospital A to B shifts alert rates: a threshold chosen on validation data fires less often on B. Any real deployment needs local recalibration.</li>
+      <li>qSOFA and NEWS2 here lack consciousness and oxygen items, so they are weaker than bedside versions. Matched alert burden is therefore the fairest comparison, not their natural thresholds.</li>
+      <li>Time-in-stay and lab-ordering features carry signal (clinicians order tests when worried). An ablation without them is in the Evaluation tab.</li>
+      <li>No fairness audit by sex, age or race (race is not in the data). Performance for under-represented groups is unknown.</li>
+    </ul>
+    <h2>Data, code and credits</h2>
+    <p>Data: Reyna et al., PhysioNet/Computing in Cardiology Challenge 2019, <a href="https://physionet.org/content/challenge-2019/1.0.0/" rel="noopener">physionet.org/content/challenge-2019</a>, open data under the ODbL / CC BY 4.0 terms stated there. De-identified; no attempt was made to re-identify anyone. Model: LightGBM. Baselines: qSOFA (Sepsis-3) and NEWS2 (Royal College of Physicians), re-implemented from their published rules. All code in this repo was written during the hackathon.</p>
+    <p><b>AI disclosure:</b> Built with Claude Code and Codex; the team reviewed, directed and tested all code.</p>
+  </div>
+</section>
+</main>
+<footer><span>SepsisWatch &middot; student research prototype &middot; not for clinical use</span></footer>
+<script src="app.js"></script>
+</body>
+</html>
