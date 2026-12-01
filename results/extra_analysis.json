@@ -1,0 +1,338 @@
+{
+  "n_boot": 1000,
+  "uncertain_onset_septic_excluded": 236,
+  "protocol": "model thresholds selected on hospital-A validation only; baselines at their natural thresholds; paired patient bootstrap on hospital B",
+  "NEWS2>=5": {
+    "model_threshold": 0.017224237186130018,
+    "warning_ge_6h": {
+      "all_patients": {
+        "n_patients": 20000,
+        "n_sepsis": 1142,
+        "model_sensitivity": 0.62784588441331,
+        "model_sensitivity_ci95": [
+          0.6003564799867797,
+          0.6539799501482816
+        ],
+        "baseline_sensitivity": 0.5227670753064798,
+        "baseline_sensitivity_ci95": [
+          0.495063248494446,
+          0.5501800441913224
+        ],
+        "sensitivity_difference": 0.1050788091068302,
+        "sensitivity_difference_ci95": [
+          0.07625611502390689,
+          0.13333896872358408
+        ],
+        "model_alerts_per_100_patient_days": 44.03527606351799,
+        "baseline_alerts_per_100_patient_days": 49.020819200295065,
+        "alert_rate_difference": -4.985543136777075,
+        "alert_rate_difference_ci95": [
+          -5.7706628953682175,
+          -4.2237802298449765
+        ]
+      },
+      "certain_onset_only": {
+        "n_patients": 19764,
+        "n_sepsis": 906,
+        "model_sensitivity": 0.7538631346578366,
+        "model_sensitivity_ci95": [
+          0.7248101861451837,
+          0.7821569460538175
+        ],
+        "baseline_sensitivity": 0.6467991169977925,
+        "baseline_sensitivity_ci95": [
+          0.6162246672716273,
+          0.6769427435028351
+        ],
+        "sensitivity_difference": 0.10706401766004414,
+        "sensitivity_difference_ci95": [
+          0.07158196979232227,
+          0.14148709573146864
+        ],
+        "model_alerts_per_100_patient_days": 43.664814280915486,
+        "baseline_alerts_per_100_patient_days": 48.7813135627964,
+        "alert_rate_difference": -5.1164992818809125,
+        "alert_rate_difference_ci95": [
+          -5.90347062947543,
+          -4.366389924812541
+        ]
+      }
+    },
+    "window_48h": {
+      "all_patients": {
+        "n_patients": 20000,
+        "n_sepsis": 1142,
+        "model_sensitivity": 0.7837127845884413,
+        "model_sensitivity_ci95": [
+          0.7601028119507909,
+          0.8067331712574328
+        ],
+        "baseline_sensitivity": 0.680385288966725,
+        "baseline_sensitivity_ci95": [
+          0.6534234669466934,
+          0.7072753895812403
+        ],
+        "sensitivity_difference": 0.10332749562171628,
+        "sensitivity_difference_ci95": [
+          0.07488662822524728,
+          0.1316453063821525
+        ],
+        "model_alerts_per_100_patient_days": 44.03527606351799,
+        "baseline_alerts_per_100_patient_days": 49.020819200295065,
+        "alert_rate_difference": -4.985543136777075,
+        "alert_rate_difference_ci95": [
+          -5.825080497642955,
+          -4.192147920547118
+        ]
+      },
+      "certain_onset_only": {
+        "n_patients": 19764,
+        "n_sepsis": 906,
+        "model_sensitivity": 0.8443708609271523,
+        "model_sensitivity_ci95": [
+          0.8202352793987121,
+          0.8662262955019494
+        ],
+        "baseline_sensitivity": 0.7362030905077263,
+        "baseline_sensitivity_ci95": [
+          0.7058172343330871,
+          0.7632439031388075
+        ],
+        "sensitivity_difference": 0.10816777041942605,
+        "sensitivity_difference_ci95": [
+          0.07776688453159047,
+          0.13831796840172753
+        ],
+        "model_alerts_per_100_patient_days": 43.664814280915486,
+        "baseline_alerts_per_100_patient_days": 48.7813135627964,
+        "alert_rate_difference": -5.1164992818809125,
+        "alert_rate_difference_ci95": [
+          -5.908051098023331,
+          -4.295944048602003
+        ]
+      }
+    }
+  },
+  "NEWS2>=7": {
+    "model_threshold": 0.05443337681370433,
+    "warning_ge_6h": {
+      "all_patients": {
+        "n_patients": 20000,
+        "n_sepsis": 1142,
+        "model_sensitivity": 0.37565674255691767,
+        "model_sensitivity_ci95": [
+          0.34891579044456744,
+          0.40192865001315087
+        ],
+        "baseline_sensitivity": 0.27495621716287216,
+        "baseline_sensitivity_ci95": [
+          0.2486300223611685,
+          0.3026666862257007
+        ],
+        "sensitivity_difference": 0.1007005253940455,
+        "sensitivity_difference_ci95": [
+          0.07042216479172998,
+          0.13265122875495866
+        ],
+        "model_alerts_per_100_patient_days": 11.921676074056023,
+        "baseline_alerts_per_100_patient_days": 17.44465886413183,
+        "alert_rate_difference": -5.522982790075808,
+        "alert_rate_difference_ci95": [
+          -6.222205201962452,
+          -4.802412753807313
+        ]
+      },
+      "certain_onset_only": {
+        "n_patients": 19764,
+        "n_sepsis": 906,
+        "model_sensitivity": 0.46357615894039733,
+        "model_sensitivity_ci95": [
+          0.4296701199563795,
+          0.4968171961472967
+        ],
+        "baseline_sensitivity": 0.34216335540838855,
+        "baseline_sensitivity_ci95": [
+          0.30834014752205896,
+          0.37219600526777874
+        ],
+        "sensitivity_difference": 0.12141280353200878,
+        "sensitivity_difference_ci95": [
+          0.07999404761904763,
+          0.16125543958659141
+        ],
+        "model_alerts_per_100_patient_days": 11.759695930129526,
+        "baseline_alerts_per_100_patient_days": 17.35864427581063,
+        "alert_rate_difference": -5.598948345681103,
+        "alert_rate_difference_ci95": [
+          -6.233258940909629,
+          -4.954434400275266
+        ]
+      }
+    },
+    "window_48h": {
+      "all_patients": {
+        "n_patients": 20000,
+        "n_sepsis": 1142,
+        "model_sensitivity": 0.46672504378283713,
+        "model_sensitivity_ci95": [
+          0.43956856507485415,
+          0.49349081037771664
+        ],
+        "baseline_sensitivity": 0.3712784588441331,
+        "baseline_sensitivity_ci95": [
+          0.34453596904491146,
+          0.3989929292929293
+        ],
+        "sensitivity_difference": 0.09544658493870406,
+        "sensitivity_difference_ci95": [
+          0.05941555765677612,
+          0.12663345084521382
+        ],
+        "model_alerts_per_100_patient_days": 11.921676074056023,
+        "baseline_alerts_per_100_patient_days": 17.44465886413183,
+        "alert_rate_difference": -5.522982790075808,
+        "alert_rate_difference_ci95": [
+          -6.192621186276943,
+          -4.853865247548949
+        ]
+      },
+      "certain_onset_only": {
+        "n_patients": 19764,
+        "n_sepsis": 906,
+        "model_sensitivity": 0.5507726269315674,
+        "model_sensitivity_ci95": [
+          0.5175035635455252,
+          0.5828002745367192
+        ],
+        "baseline_sensitivity": 0.4227373068432671,
+        "baseline_sensitivity_ci95": [
+          0.3898123471499341,
+          0.45299605310369573
+        ],
+        "sensitivity_difference": 0.12803532008830026,
+        "sensitivity_difference_ci95": [
+          0.08510059500382007,
+          0.1717999360631352
+        ],
+        "model_alerts_per_100_patient_days": 11.759695930129526,
+        "baseline_alerts_per_100_patient_days": 17.35864427581063,
+        "alert_rate_difference": -5.598948345681103,
+        "alert_rate_difference_ci95": [
+          -6.220593542851479,
+          -4.935630419979222
+        ]
+      }
+    }
+  },
+  "qSOFA>=2": {
+    "model_threshold": 0.0441475039738071,
+    "warning_ge_6h": {
+      "all_patients": {
+        "n_patients": 20000,
+        "n_sepsis": 1142,
+        "model_sensitivity": 0.4194395796847636,
+        "model_sensitivity_ci95": [
+          0.39058039877184336,
+          0.4478978057292059
+        ],
+        "baseline_sensitivity": 0.24080560420315236,
+        "baseline_sensitivity_ci95": [
+          0.21583906849264245,
+          0.2658696365394023
+        ],
+        "sensitivity_difference": 0.17863397548161122,
+        "sensitivity_difference_ci95": [
+          0.1461715204306703,
+          0.21161811940122585
+        ],
+        "model_alerts_per_100_patient_days": 15.361289855167918,
+        "baseline_alerts_per_100_patient_days": 19.6102245259532,
+        "alert_rate_difference": -4.248934670785282,
+        "alert_rate_difference_ci95": [
+          -4.958597905834247,
+          -3.5256902811958866
+        ]
+      },
+      "certain_onset_only": {
+        "n_patients": 19764,
+        "n_sepsis": 906,
+        "model_sensitivity": 0.5176600441501104,
+        "model_sensitivity_ci95": [
+          0.4845691162496041,
+          0.5472536814938516
+        ],
+        "baseline_sensitivity": 0.29911699779249445,
+        "baseline_sensitivity_ci95": [
+          0.2700209450925961,
+          0.3281819080650575
+        ],
+        "sensitivity_difference": 0.2185430463576159,
+        "sensitivity_difference_ci95": [
+          0.17973480005780923,
+          0.2594686061607459
+        ],
+        "model_alerts_per_100_patient_days": 15.171753453716367,
+        "baseline_alerts_per_100_patient_days": 19.53918708390752,
+        "alert_rate_difference": -4.3674336301911545,
+        "alert_rate_difference_ci95": [
+          -5.114706315675382,
+          -3.5948961557740073
+        ]
+      }
+    },
+    "window_48h": {
+      "all_patients": {
+        "n_patients": 20000,
+        "n_sepsis": 1142,
+        "model_sensitivity": 0.5245183887915937,
+        "model_sensitivity_ci95": [
+          0.4941603260869565,
+          0.5530501452376124
+        ],
+        "baseline_sensitivity": 0.3134851138353765,
+        "baseline_sensitivity_ci95": [
+          0.2870771899392888,
+          0.33866808510638297
+        ],
+        "sensitivity_difference": 0.2110332749562172,
+        "sensitivity_difference_ci95": [
+          0.1765178326192046,
+          0.2454654186683607
+        ],
+        "model_alerts_per_100_patient_days": 15.361289855167918,
+        "baseline_alerts_per_100_patient_days": 19.6102245259532,
+        "alert_rate_difference": -4.248934670785282,
+        "alert_rate_difference_ci95": [
+          -5.036360196970665,
+          -3.51675920924581
+        ]
+      },
+      "certain_onset_only": {
+        "n_patients": 19764,
+        "n_sepsis": 906,
+        "model_sensitivity": 0.6103752759381899,
+        "model_sensitivity_ci95": [
+          0.5779667999515328,
+          0.6438988824288114
+        ],
+        "baseline_sensitivity": 0.3509933774834437,
+        "baseline_sensitivity_ci95": [
+          0.3204213946813982,
+          0.3834566596194503
+        ],
+        "sensitivity_difference": 0.25938189845474613,
+        "sensitivity_difference_ci95": [
+          0.21785334750265678,
+          0.2989023809523809
+        ],
+        "model_alerts_per_100_patient_days": 15.171753453716367,
+        "baseline_alerts_per_100_patient_days": 19.53918708390752,
+        "alert_rate_difference": -4.3674336301911545,
+        "alert_rate_difference_ci95": [
+          -5.063541738609892,
+          -3.6661552454840214
+        ]
+      }
+    }
+  }
+}

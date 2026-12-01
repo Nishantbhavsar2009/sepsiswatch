@@ -18,3 +18,5 @@ hour by hour and rounded; qSOFA/NEWS2 computed from them; model scores (rounded 
 drivers added. No attempt was made to re-identify anyone. `results.json` contains only aggregate statistics.
 
 Not for clinical use.
+
+A copy of the ODbL v1.0 text as distributed with the dataset is in `ODbL-LICENSE.txt` (this folder) and `licenses/`.

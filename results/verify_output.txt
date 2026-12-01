@@ -1,0 +1,9 @@
+PASS shipped model reproduces cached hospital-B scores  max abs diff 0.00e+00
+PASS locked model vs NEWS2>=5: sensitivity 0.784 (stored 0.784), 44.0 alerts/100pd
+PASS baseline NEWS2>=5: sensitivity 0.680 (stored 0.680)
+PASS locked model vs NEWS2>=7: sensitivity 0.467 (stored 0.467), 11.9 alerts/100pd
+PASS baseline NEWS2>=7: sensitivity 0.371 (stored 0.371)
+PASS locked model vs qSOFA>=2: sensitivity 0.525 (stored 0.525), 15.4 alerts/100pd
+PASS baseline qSOFA>=2: sensitivity 0.313 (stored 0.313)
+PASS web/data/results.json equals results/results.json
+ALL CHECKS PASSED

@@ -23,6 +23,19 @@ A LightGBM model reads each ICU patient's hourly vitals and labs (carried forwar
 
 Rules (identical for model and baselines): onset = first septic label hour + 6 h; septic patients observed up to onset; an alert re-fires only after 24 h; *caught* = at least one alert within the 48 h up to onset (the "6 h warning" column requires the alert to precede onset by 6 h or more); earlier alerts count as false.
 
+**Central result: warning at least 6 hours before inferred onset (locked thresholds, hospital B).** SepsisWatch alerts at least 6 h (and at most 48 h) before inferred onset for **62.8%** of septic patients versus **52.3%** for NEWS2 >= 5 (difference +10.5 points, paired-bootstrap 95% CI 7.6 to 13.3), while firing **fewer** alerts (44.0 vs 49.0 per 100 patient-days; difference CI -5.8 to -4.2). The model threshold is selected on hospital-A validation data only and applied unchanged. Excluding the 236 septic patients whose inferred onset is unreliable (labelled from the first recorded row, or onset beyond the recorded stay) leaves 906 septic patients: 75.4% vs 64.7%. That subset is a robustness check, not a replacement headline.
+
+| Locked thresholds, >= 6 h warning | SepsisWatch (95% CI) | Baseline (95% CI) | Difference, points (95% CI) | Alerts / 100 patient-days (model vs baseline) |
+|---|---|---|---|---|
+| vs NEWS2 >= 5, all patients (1142 septic) | 62.8% (60.0 to 65.4) | 52.3% (49.5 to 55.0) | +10.5 (7.6 to 13.3) | 44.0 vs 49.0 (diff CI -5.8 to -4.2) |
+| vs NEWS2 >= 5, certain-onset only (906 septic) | 75.4% (72.5 to 78.2) | 64.7% (61.6 to 67.7) | +10.7 (7.2 to 14.1) | 43.7 vs 48.8 (diff CI -5.9 to -4.4) |
+| vs NEWS2 >= 7, all patients (1142 septic) | 37.6% (34.9 to 40.2) | 27.5% (24.9 to 30.3) | +10.1 (7.0 to 13.3) | 11.9 vs 17.4 (diff CI -6.2 to -4.8) |
+| vs NEWS2 >= 7, certain-onset only (906 septic) | 46.4% (43.0 to 49.7) | 34.2% (30.8 to 37.2) | +12.1 (8.0 to 16.1) | 11.8 vs 17.4 (diff CI -6.2 to -5.0) |
+| vs qSOFA >= 2, all patients (1142 septic) | 41.9% (39.1 to 44.8) | 24.1% (21.6 to 26.6) | +17.9 (14.6 to 21.2) | 15.4 vs 19.6 (diff CI -5.0 to -3.5) |
+| vs qSOFA >= 2, certain-onset only (906 septic) | 51.8% (48.5 to 54.7) | 29.9% (27.0 to 32.8) | +21.9 (18.0 to 25.9) | 15.2 vs 19.5 (diff CI -5.1 to -3.6) |
+
+*Chronology:* this locked-threshold comparison was added during review, after the initial hospital-B results had been inspected. It is an external-hospital evaluation under a revised protocol, not a pre-registered confirmatory test.
+
 **Table 1: locked thresholds (from hospital-A validation), hospital B**
 
 | | Septic caught in 48 h window | ... with >= 6 h warning | Alerts / 100 patient-days | of which false |
@@ -52,12 +65,22 @@ uv venv --python 3.12 .venv && uv pip install -r requirements.lock.txt   # or: p
 sh scripts/download_data.sh            # ~40k small files from PhysioNet (open access); skip if data/raw already has 20336 + 20000 files
 .venv/bin/python scripts/prepare_data.py   # creates data/processed/
 .venv/bin/python scripts/train_eval.py     # ~45 s; writes results/results.json, models/
+.venv/bin/python scripts/extra_analysis.py # paired bootstrap, >= 6 h endpoint, onset sensitivity (no retraining)
 .venv/bin/python scripts/export_demo.py    # writes web/data/
+.venv/bin/python scripts/verify.py         # read-only: shipped model reproduces the stored headline numbers (see results/verify_output.txt)
 .venv/bin/python -m pytest -q tests && node web/test_parity.js
 cd web && python3 -m http.server 8000  # open http://localhost:8000
 ```
 
 Seeds (0-4) and every hyper-parameter are in `configs/default.json`; the primary seed (0) was fixed before looking at hospital B. `node web/test_parity.js` checks that the web replay's alert accounting equals the Python evaluator for every exported patient and setting.
+
+```
+raw .psv (hospital A, B) -> prepare_data -> causal features (98) -> LightGBM, trained on A only (5 seeds)
+   -> thresholds picked on A-validation -> applied unchanged to B  -> alerts vs qSOFA / NEWS2
+   -> train_eval (results.json) -> extra_analysis (paired bootstrap, >= 6 h) -> export_demo (web/data) -> verify
+```
+
+Verification evidence: `results/verify_output.txt` (shipped model reproduces cached hospital-B scores to 0.0 difference and every locked headline number), 10 unit tests including a hand-written independent reference for the CinC-2019 utility on 60 random patients, a behavioural fresh-checkout test of `prepare_data.py`, and a JS/Python parity test of the web replay (120/120). The utility formulas follow the published challenge scorer; we did not execute downloaded scorer code.
 
 ## Layout
 

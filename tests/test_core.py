@@ -122,6 +122,54 @@ def test_label_free_matching_ignores_labels():
     assert M.threshold_for_alert_rate(c0, score, 40.0, full_stay=True) == M.threshold_for_alert_rate(c1, score, 40.0, full_stay=True)
 
 
-def test_prepare_data_creates_processed_dir():
-    src = (Path(__file__).resolve().parents[1] / "scripts/prepare_data.py").read_text()
-    assert 'mkdir(parents=True, exist_ok=True)' in src and "data/processed" in src
+def test_prepare_data_creates_processed_dir(tmp_path):
+    """Behavioural fresh-checkout test: tiny raw dirs, no data/processed beforehand."""
+    import subprocess
+    head = "HR|O2Sat|Temp|SBP|MAP|DBP|Resp|EtCO2|BaseExcess|HCO3|FiO2|pH|PaCO2|SaO2|AST|BUN|Alkalinephos|Calcium|Chloride|Creatinine|Bilirubin_direct|Glucose|Lactate|Magnesium|Phosphate|Potassium|Bilirubin_total|TroponinI|Hct|Hgb|PTT|WBC|Fibrinogen|Platelets|Age|Gender|Unit1|Unit2|HospAdmTime|ICULOS|SepsisLabel\n"
+    rows = head + "|".join(["80"] * 41) + "\n"
+    for h in ("A", "B"):
+        d = tmp_path / "data/raw" / f"set{h}"
+        d.mkdir(parents=True)
+        (d / "p000001.psv").write_text(rows)
+    script = Path(__file__).resolve().parents[1] / "scripts/prepare_data.py"
+    r = subprocess.run([sys.executable, str(script), "--root", str(tmp_path), "--skip-count-check"], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert (tmp_path / "data/processed/setA.pkl").exists() and (tmp_path / "data/processed/setB.pkl").exists()
+
+
+def _reference_utility(labels, predictions, dt_early=-12, dt_optimal=-6, dt_late=3.0, max_u_tp=1, min_u_fn=-2, u_fp=-0.05, u_tn=0):
+    """Independent loop-based transcription of the published PhysioNet/CinC 2019 per-patient utility
+    (physionetchallenges/evaluation-2019, compute_prediction_utility), written by hand for this test."""
+    septic = bool(np.any(labels))
+    t_sepsis = int(np.argmax(labels)) - dt_optimal if septic else float("inf")
+    m1 = max_u_tp / (dt_optimal - dt_early); b1 = -m1 * dt_early
+    m2 = -max_u_tp / (dt_late - dt_optimal); b2 = -m2 * dt_late
+    m3 = min_u_fn / (dt_late - dt_optimal); b3 = -m3 * dt_optimal
+    u = np.zeros(len(labels))
+    for t in range(len(labels)):
+        if t <= t_sepsis + dt_late:
+            if septic and predictions[t]:
+                if t <= t_sepsis + dt_optimal:
+                    u[t] = max(m1 * (t - t_sepsis) + b1, u_fp)
+                else:
+                    u[t] = m2 * (t - t_sepsis) + b2
+            elif not septic and predictions[t]:
+                u[t] = u_fp
+            elif septic and not predictions[t]:
+                if t <= t_sepsis + dt_optimal:
+                    u[t] = 0
+                else:
+                    u[t] = m3 * (t - t_sepsis) + b3
+    return u.sum()
+
+
+def test_utility_matches_reference_implementation_on_random_patients():
+    rng = np.random.default_rng(123)
+    for i in range(60):
+        n = int(rng.integers(20, 80))
+        lab = np.zeros(n)
+        if i % 3:
+            lab[int(rng.integers(0, n - 1)):] = 1
+        pred = (rng.random(n) < rng.choice([0.0, 0.05, 0.3, 0.7, 1.0])).astype(int)
+        coh = M.make_cohort(np.array(["p"] * n), np.arange(n), lab)
+        assert abs(M.utility(coh, pred)["utility_raw"] - _reference_utility(lab, pred)) < 1e-9
