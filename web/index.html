@@ -5,21 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SepsisWatch: early sepsis warning vs qSOFA and NEWS2 (research prototype)</title>
 <meta name="description" content="Replay held-out ICU patients hour by hour and see when a gradient-boosted early-warning model alerts compared with qSOFA and NEWS2, with the false-alarm cost shown. Research prototype on PhysioNet/CinC 2019; not a medical device.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:title" content="SepsisWatch: early sepsis warning vs qSOFA and NEWS2">
+<meta property="og:description" content="Tested on 20,000 ICU patients from a hospital the model never saw: 78% of septic patients flagged in the 48 h before onset vs 68% for NEWS2, with fewer alerts. Research prototype, not for clinical use.">
+<meta property="og:image" content="https://sepsiswatch.vercel.app/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="logo" aria-hidden="true"></span><div><h1>SepsisWatch</h1><p>Early sepsis warning, judged against qSOFA and NEWS2 on a hospital the model never saw</p></div></div>
+  <div class="brand"><img class="logo" src="logo.svg" alt="" width="40" height="40"><div><h1>SepsisWatch</h1><p>Early sepsis warning, judged against qSOFA and NEWS2 on a hospital the model never saw</p></div></div>
   <nav role="tablist" aria-label="Sections">
     <button role="tab" id="tab-replay" aria-selected="true" data-tab="replay">Replay</button>
     <button role="tab" id="tab-eval" aria-selected="false" data-tab="eval">Evaluation</button>
     <button role="tab" id="tab-method" aria-selected="false" data-tab="method">Method &amp; limits</button>
   </nav>
 </header>
-<div class="banner" role="note"><strong>Research prototype, not a medical device.</strong> Scores are precomputed by the trained model on de-identified held-out ICU records (PhysioNet/CinC 2019, hospital B). Nothing here should guide patient care.</div>
+<div class="banner" role="note"><strong>Not for clinical use. Research prototype, not a medical device.</strong> Scores are precomputed by the trained model on de-identified held-out ICU records (PhysioNet/CinC 2019, hospital B). Nothing here should guide patient care.</div>
 
 <main>
 <section id="replay" class="panel" aria-labelledby="tab-replay">
+  <div class="intro">
+    <p><b>What you are watching:</b> a real ICU stay from a hospital the model never trained on, replayed hour by hour. Black line = model's sepsis risk; crossing the dashed line = SepsisWatch alert. The bedside scores qSOFA and NEWS2 run on the same timeline. The outcome stays hidden until the replay reaches it.</p>
+    <p class="headline" id="headline"></p>
+  </div>
   <div class="controls">
     <label>Held-out patient
       <select id="patientSel" aria-label="Choose a held-out patient"></select>
@@ -45,7 +54,7 @@
           <li><i class="k ours"></i>SepsisWatch alert</li>
           <li><i class="k qs"></i>qSOFA &ge; 2 fires</li>
           <li><i class="k nw"></i>NEWS2 &ge; 5 fires</li>
-          <li><i class="k on"></i>Clinical sepsis onset (revealed when reached)</li>
+          <li><i class="k on"></i>Inferred sepsis onset (from dataset labels; revealed when reached)</li>
         </ul>
         <input id="hourSlider" type="range" min="0" max="0" value="0" aria-label="ICU hour">
       </div>
@@ -53,7 +62,7 @@
     </div>
     <div class="right">
       <div class="card status" id="statusCard" aria-live="polite">
-        <div class="bigrisk"><span id="riskNow">0%</span><small>model risk now</small></div>
+        <div class="bigrisk"><span id="riskNow">0%</span><small>model score now (uncalibrated)</small></div>
         <div id="alertState" class="alertstate">No alert</div>
         <div class="scores"><div><b id="qsNow">0</b><small>qSOFA (of 2*)</small></div><div><b id="nwNow">0</b><small>NEWS2*</small></div></div>
       </div>
@@ -80,6 +89,8 @@
     </ul>
     <h2>Limitations (read these)</h2>
     <ul>
+      <li>The hourly percentage is an uncalibrated model score trained on the challenge's shifted hourly label, not a probability of developing sepsis.</li>
+      <li>The locked, hospital-A-selected thresholds in Table 1 were added during review, after earlier hospital-B results had been inspected. The thresholds use hospital-A data only, but the protocol was not pre-registered.</li>
       <li>Retrospective data from two US hospital systems; ICU stays only. No prospective or clinical-workflow validation. No claim of clinical validity.</li>
       <li>About 20% of septic patients in hospital B are labelled septic from their first recorded row, so their true onset may be earlier than inferred.</li>
       <li>The sepsis label is a Sepsis-3 style, partly rule-derived label, not clinician adjudication. A model can learn the rule and its charting patterns.</li>
@@ -89,7 +100,7 @@
       <li>No fairness audit by sex, age or race (race is not in the data). Performance for under-represented groups is unknown.</li>
     </ul>
     <h2>Data, code and credits</h2>
-    <p>Data: Reyna et al., PhysioNet/Computing in Cardiology Challenge 2019, <a href="https://physionet.org/content/challenge-2019/1.0.0/" rel="noopener">physionet.org/content/challenge-2019</a>, open data under the ODbL / CC BY 4.0 terms stated there. De-identified; no attempt was made to re-identify anyone. Model: LightGBM. Baselines: qSOFA (Sepsis-3) and NEWS2 (Royal College of Physicians), re-implemented from their published rules. All code in this repo was written during the hackathon.</p>
+    <p>Data: Reyna et al., PhysioNet/Computing in Cardiology Challenge 2019, <a href="https://physionet.org/content/challenge-2019/1.0.0/" rel="noopener">physionet.org/content/challenge-2019</a>, The project page lists CC BY 4.0 and the data files carry the ODbL v1.0. Original raw files are not redistributed; this demo includes a transformed, de-identified subset of 20 stays (carried-forward, rounded vitals plus model scores), offered under ODbL v1.0 with attribution; see <a href="https://github.com/Nishantbhavsar2009/sepsiswatch/blob/master/web/data/NOTICE.md" rel="noopener">the data notice</a>. No attempt was made to re-identify anyone. Model: LightGBM. Baselines: qSOFA (Sepsis-3) and NEWS2 (Royal College of Physicians), re-implemented from their published rules. All code in this repo was written during the hackathon.</p>
     <p><b>AI disclosure:</b> Built with Claude Code and Codex; the team reviewed, directed and tested all code.</p>
   </div>
 </section>

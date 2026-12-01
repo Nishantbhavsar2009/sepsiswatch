@@ -1,6 +1,6 @@
 """Export replay data for the static web demo: held-out hospital-B patients scored by the saved model.
 
-Patients are drawn with a fixed seed (no cherry-picking); outcomes, including misses and false alarms, are shown as-is.
+Patients are a seeded random draw (seed 7) filtered for presentation (30-120 h stays, 12 septic / 8 non-septic); the web app then opens on a selected illustrative case (disclosed on the page). Outcomes, including misses and false alarms, are shown as-is.
 Usage: python scripts/export_demo.py
 """
 import json

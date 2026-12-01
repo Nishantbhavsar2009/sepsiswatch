@@ -105,7 +105,9 @@
   function cost() {
     const pr = preset(), m = presetStats(pr.key), nw = RES.baselines.B["NEWS2>=5"], qs = RES.baselines.B["qSOFA>=2"];
     const row = (name, s, cls) => `<tr class="${cls || ""}"><td>${name}</td><td>${pct(s.sensitivity_early)}</td><td>${pct(s.sensitivity_min6h)}</td><td>${fmt(s.alerts_per_100_patient_days)}</td><td>${fmt(s.false_alerts_per_100_patient_days)}</td></tr>`;
-    $("costBox").innerHTML = `<div class="cost"><table><thead><tr><th></th><th>Septic caught in 48 h window</th><th>...with &ge; 6 h warning</th><th>Alerts / 100 pt-days</th><th>of which false</th></tr></thead><tbody>${row("SepsisWatch (this setting)", m, "us")}${row("NEWS2 &ge; 5", nw)}${row("qSOFA &ge; 2", qs)}</tbody></table></div><p class="fine">Hospital B, ${RES.data.B_patients.toLocaleString()} patients (${RES.data.B_sepsis.toLocaleString()} septic, ${pct(RES.data.B_prevalence, 1)} prevalence). Every SepsisWatch threshold was fixed on hospital-A validation data and applied unchanged. ${pr.target ? "This one targeted ~" + pr.target + " alerts/100 patient-days on validation and realised " + fmt(m.alerts_per_100_patient_days) + " on B." : "This one matches NEWS2 &ge; 5's alert rate on hospital-A validation; on B it fires " + fmt(m.alerts_per_100_patient_days) + " vs " + fmt(nw.alerts_per_100_patient_days) + "."}</p>`;
+    const fair = pr.key === "news5" ? "" : row("SepsisWatch <small>(same workload as NEWS2 &ge; 5)</small>", presetStats("news5"), "us");
+    const fairNote = pr.key === "news5" ? "" : ` <b>Compare rows with similar alert workload:</b> this setting fires ${fmt(m.alerts_per_100_patient_days)} alerts per 100 patient-days, far fewer than NEWS2 &ge; 5 (${fmt(nw.alerts_per_100_patient_days)}), so it catches fewer. The second row is the like-for-like comparison.`;
+    $("costBox").innerHTML = `<div class="cost tw"><table><thead><tr><th></th><th>Septic caught in 48 h window</th><th>...with &ge; 6 h warning</th><th>Alerts / 100 pt-days</th><th>of which false</th></tr></thead><tbody>${row("SepsisWatch <small>(this setting)</small>", m, "us")}${fair}${row("NEWS2 &ge; 5", nw)}${row("qSOFA &ge; 2", qs)}</tbody></table></div><p class="fine">Hospital B, ${RES.data.B_patients.toLocaleString()} patients (${RES.data.B_sepsis.toLocaleString()} septic, ${pct(RES.data.B_prevalence, 1)} prevalence). Every SepsisWatch threshold was fixed on hospital-A validation data and applied unchanged. ${pr.target ? "This one targeted ~" + pr.target + " alerts/100 patient-days on validation and realised " + fmt(m.alerts_per_100_patient_days) + " on B." : "This one matches NEWS2 &ge; 5's alert rate on hospital-A validation; on B it fires " + fmt(m.alerts_per_100_patient_days) + " vs " + fmt(nw.alerts_per_100_patient_days) + "."}${fairNote}</p>`;
   }
 
   // ---- playback ----
@@ -140,6 +142,7 @@
       <div class="kpi"><b>${pct(Lq.sensitivity_early)} vs ${pct(B["qSOFA>=2"].sensitivity_early)}</b><small>vs qSOFA &ge; 2 (${fmt(Lq.alerts_per_100_patient_days)} vs ${fmt(B["qSOFA>=2"].alerts_per_100_patient_days)} alerts per 100 patient-days), same locked protocol</small></div>
       <div class="kpi"><b>${fmt(ss.auroc_hour_B_external.mean, 3)} &plusmn; ${fmt(ss.auroc_hour_B_external.sd, 3)}</b><small>AUROC over all recorded patient-hours on hospital B (includes post-onset hours), mean &plusmn; sd over ${r.config.seeds.length} seeds; internal validation ${fmt(r.per_seed[0].auroc_hour_A_val, 3)}</small></div>
     </div>
+    <div class="intro"><p><b>How to read this benchmark, in plain words.</b> qSOFA and NEWS2 are simple bedside scores that hospitals already use to flag deteriorating patients. Any warning system can catch more sepsis simply by alerting more often, so a fair test compares systems <i>at the same alert workload</i>. We set SepsisWatch's alert threshold so it fires about as often as each bedside score, using hospital A data only, then counted on hospital B (never used for training) how many septic patients each system flagged in the 48 hours before onset and how many alerts it cost per 100 patient-days.</p></div>
     <div class="card prose"><h2>Protocol: what touched hospital B</h2>
       <ul>
         <li><b>Model weights and early stopping:</b> hospital A only (${d.A_patients.toLocaleString()} patients; 80/20 patient-level split; seeds ${r.config.seeds.join(", ")}; primary seed ${r.config.primary_seed} fixed beforehand).</li>
@@ -148,15 +151,15 @@
       </ul>
       <p>Rules (identical for model and baselines): onset = first septic label + 6 h; septic patients observed up to onset; alerts re-fire after 24 h; &ldquo;caught&rdquo; = at least one alert within 48 h before onset (up to and including onset; the &ge; 6 h column requires the alert to precede onset by 6 h or more); earlier alerts count as false.</p>
       <h2>Table 1: locked thresholds, hospital B</h2>
-      <table>${head}<tbody>${locked}</tbody></table>
+      <div class="tw"><table>${head}<tbody>${locked}</tbody></table></div>
       <p class="fine">*All alert firings divided by patients caught. It includes repeat and false firings; it is not a false-alarm ratio. Use the &ldquo;of which false&rdquo; column for false-alert workload.</p>
       <h2>Table 2: thresholds matched on hospital B (label-free, retrospective)</h2>
-      <table>${head}<tbody>${matched}</tbody></table>
+      <div class="tw"><table>${head}<tbody>${matched}</tbody></table></div>
       <h2>Thresholds chosen on validation for a target alert budget, applied unchanged to hospital B</h2>
       <p>Shows dataset shift: the same threshold fires less often (and catches fewer) on the new hospital. Cells: sensitivity / alerts per 100 patient-days.</p>
-      <table><thead><tr><th>Target alerts/100 pt-days (A-val)</th><th>Threshold</th><th>Hospital A validation</th><th>Hospital B</th></tr></thead><tbody>${bud}</tbody></table>
+      <div class="tw"><table><thead><tr><th>Target alerts/100 pt-days (A-val)</th><th>Threshold</th><th>Hospital A validation</th><th>Hospital B</th></tr></thead><tbody>${bud}</tbody></table></div>
       <h2>Sensitivity to the window (hospital B, table-2 threshold)</h2>
-      <table><thead><tr><th>Alert must fall in</th><th>SepsisWatch</th><th>NEWS2 &ge; 5</th><th>qSOFA &ge; 2</th></tr></thead><tbody>${ws}</tbody></table>
+      <div class="tw"><table><thead><tr><th>Alert must fall in</th><th>SepsisWatch</th><th>NEWS2 &ge; 5</th><th>qSOFA &ge; 2</th></tr></thead><tbody>${ws}</tbody></table></div>
       <p class="fine">&ldquo;Last 12 h&rdquo; means an alert in the final 12 hours up to onset, not 12 h of advance warning; see the &ge; 6 h column for that.</p>
       <h2>Onset uncertainty, ablation, utility</h2>
       <ul>
@@ -206,10 +209,15 @@
     $("restartBtn").onclick = () => { S.hour = 0; S.playing = true; setPlay(); render(); };
     $("endBtn").onclick = () => { S.hour = patient().n_hours - 1; S.playing = false; setPlay(); render(); };
     $("hourSlider").oninput = (e) => { S.hour = +e.target.value; S.playing = false; setPlay(); render(); };
-    document.querySelectorAll("nav button").forEach((b) => (b.onclick = () => {
-      document.querySelectorAll("nav button").forEach((x) => x.setAttribute("aria-selected", x === b));
-      ["replay", "eval", "method"].forEach((id) => ($(id).hidden = id !== b.dataset.tab));
-    }));
+    const showTab = (tab) => {
+      document.querySelectorAll("nav button").forEach((x) => x.setAttribute("aria-selected", x.dataset.tab === tab));
+      ["replay", "eval", "method"].forEach((id) => ($(id).hidden = id !== tab));
+    };
+    document.querySelectorAll("nav button").forEach((b) => (b.onclick = () => { showTab(b.dataset.tab); history.replaceState(null, "", b.dataset.tab === "replay" ? location.pathname : "#" + b.dataset.tab); }));
+    const B5 = RES.baselines.B["NEWS2>=5"], L5 = RES.locked_matched_B["NEWS2>=5"].model_B;
+    $("headline").innerHTML = `<b>Headline result</b> (all ${RES.data.B_patients.toLocaleString()} patients of the unseen hospital; threshold selected using hospital-A data only): SepsisWatch flagged <b>${pct(L5.sensitivity_early)}</b> of septic patients in the 48 h before onset vs <b>${pct(B5.sensitivity_early)}</b> for NEWS2 &ge; 5, while firing fewer alerts (${fmt(L5.alerts_per_100_patient_days)} vs ${fmt(B5.alerts_per_100_patient_days)} per 100 patient-days). <a href="#eval" id="toEval">See the full evaluation &rarr;</a>`;
+    $("toEval").onclick = (e) => { e.preventDefault(); showTab("eval"); history.replaceState(null, "", "#eval"); window.scrollTo(0, 0); };
+    if (["eval", "method"].includes(location.hash.slice(1))) showTab(location.hash.slice(1));
     evalTab(); render(); setPlay();
   }
 

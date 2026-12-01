@@ -3,15 +3,21 @@
 **An early sepsis warning model for ICU patients, judged the way a hospital would judge it: against qSOFA and NEWS2, on a hospital it never saw, in alerts per 100 patient-days and hours of warning.**
 
 - Live demo (no install, plays on load): https://sepsiswatch.vercel.app
-- Built for the *AI for Medicine* student hackathon. **Research prototype, not a medical device. No claim of clinical validity.**
+- Built for the *AI for Medicine* student hackathon.
+
+> **NOT FOR CLINICAL USE.** Research prototype, not a medical device. No claim of clinical validity. Nothing here should guide patient care.
+
+![SepsisWatch replay: model alert 7 h before sepsis onset, with qSOFA and NEWS2 on the same timeline](gallery/1-replay-alert-before-onset.png)
 
 > Built with Claude Code and Codex; the team reviewed, directed and tested all code. (Claude Code built the project; Codex did an independent review, see `REVIEW.md`.)
 
 ## What it does
 
-A LightGBM model reads each ICU patient's hourly vitals and labs (carried forward, with 6-hour trends and "hours since measured") and emits a risk score every hour. The web demo replays held-out patients hour by hour (risk curve, top drivers, qSOFA and NEWS2 side by side, outcome revealed only at the end). Replay patients are a seeded random draw filtered to 30-120 h stays (12 septic, 8 non-septic; septic onset >= 24 h), and the opening patient is a selected illustrative case; the evidence is the full 20,000-patient evaluation, not the replay and shows the false-alarm cost next to every alert setting.
+A LightGBM model reads each ICU patient's hourly vitals and labs (carried forward, with 6-hour trends and "hours since measured") and emits a risk score every hour. The web demo replays held-out patients hour by hour (risk curve, top drivers, qSOFA and NEWS2 side by side, outcome revealed only at the end). Replay patients are a seeded random draw filtered to 30-120 h stays (12 septic, 8 non-septic; septic onset >= 24 h), and the opening patient is a selected illustrative case. Next to every alert setting the demo shows the false-alarm cost across all 20,000 held-out patients. The evidence is that full evaluation, not the replay.
 
 ## Evaluation (all numbers from `results/results.json`)
+
+**The benchmark in plain words.** qSOFA and NEWS2 are simple bedside scores hospitals already use to flag deteriorating patients. Any warning system can catch more sepsis by alerting more often, so a fair test compares systems *at the same alert workload*. We set SepsisWatch's threshold so it fires about as often as each bedside score, using hospital A only, then counted on hospital B (never used for training) how many septic patients each system flagged in the 48 h before onset and how many alerts that cost per 100 patient-days. **Headline:** at a slightly lower alert rate than NEWS2 >= 5 (44.0 vs 49.0 alerts per 100 patient-days), SepsisWatch flagged 78.4% of septic patients vs 68.0%.
 
 **What touched hospital B.** Model weights and early stopping: hospital A only (20,336 patients; patient-level 80/20 split). **Locked external test:** every alert threshold is chosen on hospital-A validation data and applied unchanged to hospital B (20,000 patients, 1,142 septic, 5.7% prevalence, 31,631 observed patient-days). A second, separately labelled comparison adjusts thresholds on hospital-B *scores* (no labels) to match baseline alert rates; that is threshold adaptation on the test hospital, not an external test.
 
@@ -59,8 +65,12 @@ Seeds (0-4) and every hyper-parameter are in `configs/default.json`; the primary
 
 ## Limitations
 
-Retrospective, two US hospital systems, ICU only; label is rule-derived (Sepsis-3 style), not clinician adjudicated; no fairness audit; web demo replays precomputed scores (no live inference, no user data entered); no prospective or workflow study. See the Method tab and SUBMISSION_PACKAGE.md.
+Retrospective, two US hospital systems, ICU only; label is rule-derived (Sepsis-3 style), not clinician adjudicated; no fairness audit; web demo replays precomputed scores (no live inference, no user data entered); no prospective or workflow study. The hourly percentage is an uncalibrated score, not a probability. The locked hospital-A-selected thresholds (Table 1) were added during an independent review, after earlier hospital-B results had been seen; they use hospital-A data only but were not pre-registered. See also the Method tab on the live site.
+
+## Licence
+
+Code: MIT (see `LICENSE`). Raw data is not included. The 20-stay demo file `web/data/patients.json` is a derived database under ODbL v1.0 (see `web/data/NOTICE.md`).
 
 ## Data and credits
 
-PhysioNet/Computing in Cardiology Challenge 2019 (Reyna et al., *Crit Care Med* 2020), https://physionet.org/content/challenge-2019/1.0.0/, open data under the ODbL / CC BY 4.0 terms on that page. Raw data is not committed. Model: LightGBM. Baselines: qSOFA (Sepsis-3), NEWS2 (Royal College of Physicians), re-implemented from published rules. All code was written during the hackathon.
+PhysioNet/Computing in Cardiology Challenge 2019 (Reyna et al., *Crit Care Med* 2020), https://physionet.org/content/challenge-2019/1.0.0/. The project page lists CC BY 4.0; the data files carry the ODbL v1.0. Original raw files are not committed. The demo file `web/data/patients.json` is a transformed, de-identified subset of 20 stays, offered under ODbL v1.0 with attribution; see `web/data/NOTICE.md` for transformations. Model: LightGBM. Baselines re-implemented from published rules: qSOFA (Singer et al., *JAMA* 2016, Sepsis-3; Seymour et al., *JAMA* 2016) and NEWS2 (Royal College of Physicians, *National Early Warning Score 2*, 2017). All code was written during the hackathon.
