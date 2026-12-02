@@ -55,3 +55,4 @@ footer{text-align:center;color:var(--mute);font-size:12px;padding:20px}
 @media(max-width:767px){.headline{min-height:126px}}
 @media(max-width:600px){.headline{min-height:168px}}
 @media(max-width:420px){.headline{min-height:189px}}
+#riskChart{aspect-ratio:760/270}
