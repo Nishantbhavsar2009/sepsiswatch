@@ -137,6 +137,9 @@
     const ss = r.seed_summary, ab = r.ablation_no_care_process_features, u = r.utility, d = r.data;
     const S6 = r.six_hour["NEWS2>=5"].warning_ge_6h.all_patients, S6c = r.six_hour["NEWS2>=5"].warning_ge_6h.certain_onset_only;
     const ci2 = (a) => `${(a[0] * 100).toFixed(1)} to ${(a[1] * 100).toFixed(1)}`;
+    const PS = r.policy_sensitivity;
+    const psRow = (blk, R, W) => { const x = PS[blk]["R" + R + "_W" + W]; return `<td>${pct(x.model_sensitivity)} vs ${pct(x.baseline_sensitivity)}<br><small>+${(x.sensitivity_difference * 100).toFixed(1)} (${ci2(x.sensitivity_difference_ci95)}); ${fmt(x.model_alerts_per_100_patient_days)} vs ${fmt(x.baseline_alerts_per_100_patient_days)} alerts</small></td>`; };
+    const psTable = (blk) => PS.cooldowns_h.map((R) => `<tr class="${R === 24 ? "us" : ""}"><td>${R} h cooldown${R === 24 ? " (primary)" : ""}</td>${PS.windows_h.map((W) => psRow(blk, R, W)).join("")}</tr>`).join("");
     const six = names.map((k) => ["all_patients", "certain_onset_only"].map((sn) => { const x = r.six_hour[k].warning_ge_6h[sn]; return `<tr class="${sn === "all_patients" ? "us" : ""}"><td>vs ${nm(k)}, ${sn === "all_patients" ? "all patients" : "certain-onset only"} (${x.n_sepsis} septic)</td><td>${pct(x.model_sensitivity, 1)} <small>(${ci2(x.model_sensitivity_ci95)})</small></td><td>${pct(x.baseline_sensitivity, 1)} <small>(${ci2(x.baseline_sensitivity_ci95)})</small></td><td>+${(x.sensitivity_difference * 100).toFixed(1)} <small>(${ci2(x.sensitivity_difference_ci95)})</small></td><td>${fmt(x.model_alerts_per_100_patient_days)} vs ${fmt(x.baseline_alerts_per_100_patient_days)} <small>(diff CI ${fmt(x.alert_rate_difference_ci95[0])} to ${fmt(x.alert_rate_difference_ci95[1])})</small></td></tr>`; }).join("")).join("");
     $("evalBody").innerHTML = `
     <div class="kpis">
@@ -155,6 +158,10 @@
       <h2>Central endpoint: alert at least 6 h before inferred onset (locked thresholds, paired bootstrap)</h2>
       <div class="tw"><table><thead><tr><th>Comparison</th><th>SepsisWatch (95% CI)</th><th>Baseline (95% CI)</th><th>Difference, points (95% CI)</th><th>Alerts / 100 patient-days (model vs baseline)</th></tr></thead><tbody>${six}</tbody></table></div>
       <p class="fine">Alert must fall within 48 h and at least 6 h before inferred onset. Model and baseline are resampled on the same patients (${r.six_hour.n_boot} paired bootstrap resamples). &ldquo;Certain-onset only&rdquo; drops septic patients labelled from their first recorded row or with onset beyond the recorded stay; non-septic patients stay in.</p>
+      <h2>Secondary: does the central result survive other warning windows and alert cooldowns?</h2>
+      <p class="fine"><b>Experiment:</b> SepsisWatch's locked NEWS2 &ge; 5-matched cutoff (selected on hospital-A validation) vs NEWS2 &ge; 5, hospital B, paired bootstrap. Each cell: sensitivity for an alert 6 h to W h before inferred onset, with the cooldown shown. The cutoff is <b>not</b> re-selected for the new cooldown, so workload changes. The bold-row, 48 h column is the primary endpoint above.</p>
+      <div class="tw"><table><thead><tr><th>Alert cooldown</th>${PS.windows_h.map((W) => `<th>6&ndash;${W} h before onset</th>`).join("")}</tr></thead><tbody>${psTable("fixed_cutoff")}</tbody></table></div>
+      <p class="fine"><b>Reading it honestly:</b> the sensitivity advantage is positive in all 12 cells and its interval excludes zero in 11; it does not exclude zero for the 6&ndash;12 h window with a 48 h cooldown. &ldquo;Fewer alerts&rdquo; is <b>policy-dependent</b>: it holds at 12 h and longer cooldowns, but with a 6 h cooldown the two fire about equally often (${fmt(PS.fixed_cutoff.R6_W48.model_alerts_per_100_patient_days)} vs ${fmt(PS.fixed_cutoff.R6_W48.baseline_alerts_per_100_patient_days)}). Re-matching the cutoff on hospital-B scores (label-free, retrospective, not an external test) gives the same pattern at equal workload; see <code>results/policy_sensitivity.json</code>. The primary 24 h-cooldown headline is unchanged.</p>
       <h2>Table 1: locked thresholds, hospital B (48 h window, onset included)</h2>
       <div class="tw"><table>${head}<tbody>${locked}</tbody></table></div>
       <p class="fine">*All alert firings divided by patients caught. It includes repeat and false firings; it is not a false-alarm ratio. Use the &ldquo;of which false&rdquo; column for false-alert workload.</p>
@@ -166,16 +173,16 @@
       <div class="tw"><table><thead><tr><th>Target alerts/100 pt-days (A-val)</th><th>Threshold</th><th>Hospital A validation</th><th>Hospital B</th></tr></thead><tbody>${bud}</tbody></table></div>
       <h2>Sensitivity to the window (hospital B, table-2 threshold)</h2>
       <div class="tw"><table><thead><tr><th>Alert must fall in</th><th>SepsisWatch</th><th>NEWS2 &ge; 5</th><th>qSOFA &ge; 2</th></tr></thead><tbody>${ws}</tbody></table></div>
-      <p class="fine">&ldquo;Last 12 h&rdquo; means an alert in the final 12 hours up to onset, not 12 h of advance warning; see the &ge; 6 h column for that.</p>
+      <p class="fine">Experiment: thresholds matched on hospital-B scores (Table 2 protocol), 48 h/24 h/12 h window including onset. &ldquo;Last 12 h&rdquo; means an alert in the final 12 hours up to onset, not 12 h of advance warning; see the &ge; 6 h column for that.</p>
       <h2>Onset uncertainty, ablation, utility</h2>
       <ul>
         <li>${d.B_septic_labelled_from_first_row} of ${d.B_sepsis.toLocaleString()} septic hospital-B patients are labelled septic from their first recorded row, so their true onset may be earlier than our inferred one; ${d.B_onset_beyond_recorded_stay} inferred onsets fall after the recorded stay. All results use the inferred onset.</li>
         <li>Across seeds, sensitivity at the table-2 NEWS2 &ge; 5 setting: ${pct(ss["sens_early_at_NEWS2>=5_rate"].mean, 1)} &plusmn; ${pct(ss["sens_early_at_NEWS2>=5_rate"].sd, 1)}.</li>
         <li>Ablation without time-in-stay, lab-ordering and &ldquo;hours since measured&rdquo; features (${ab.n_features} features): AUROC ${fmt(ab.auroc_hour_B_external, 3)}, ${pct(ab["matched_NEWS2>=5"].sensitivity_early, 1)} at the table-2 NEWS2 &ge; 5 setting. Part of the signal is how clinicians chart and order tests.</li>
-        <li>CinC-2019 normalised utility (our re-implementation, 0 = never alert, 1 = ideal; threshold from hospital-A validation): SepsisWatch ${fmt(u.model_B.utility_normalised, 3)} vs NEWS2 &ge; 5 ${fmt(u.baselines_B["NEWS2>=5"].utility_normalised, 3)}, NEWS2 &ge; 7 ${fmt(u.baselines_B["NEWS2>=7"].utility_normalised, 3)}, qSOFA &ge; 2 ${fmt(u.baselines_B["qSOFA>=2"].utility_normalised, 3)}. Modest in absolute terms.</li>
+        <li>CinC-2019 normalised utility (our re-implementation, 0 = never alert, 1 = ideal; a separate hospital-A-validation-optimised threshold with per-hour binary predictions, not the headline cutoff's 24 h-cooldown alerts): SepsisWatch ${fmt(u.model_B.utility_normalised, 3)} vs NEWS2 &ge; 5 ${fmt(u.baselines_B["NEWS2>=5"].utility_normalised, 3)}, NEWS2 &ge; 7 ${fmt(u.baselines_B["NEWS2>=7"].utility_normalised, 3)}, qSOFA &ge; 2 ${fmt(u.baselines_B["qSOFA>=2"].utility_normalised, 3)}. Modest in absolute terms.</li>
         <li>NEWS2 here lacks consciousness and oxygen items; vitals are rounded to the charting resolution before scoring.</li>
       </ul>
-      <h2>Sensitivity vs alert burden (hospital B, threshold sweep)</h2><div id="curve" style="max-width:700px"></div>
+      <h2>Secondary: 48 h-window sensitivity vs alert burden (hospital B, threshold sweep; onset included, not the &ge; 6 h endpoint)</h2><div id="curve" style="max-width:700px"></div>
       <p class="fine">Reproduce: see README. Config in <code>configs/default.json</code>; raw numbers in <code>results/results.json</code>.</p>
     </div>`;
     $("curve").innerHTML = curveChart();

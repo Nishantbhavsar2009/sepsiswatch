@@ -52,11 +52,12 @@ The false-alert column uses the 0–48 h window; alerts with under 6 h warning d
 95% bootstrap intervals are in `results/results.json` and the site's Evaluation tab. **Table 2** (thresholds matched on hospital-B scores, label-free, retrospective): NEWS2>=5 workload 80.6% vs 68.0%; NEWS2>=7 workload 54.9% vs 37.1%; qSOFA>=2 workload 58.5% vs 31.3%. Matching uses whole-stay exposure, while displayed workload is censored at inferred onset: for the NEWS2>=5 comparison both full-stay rates are 49.1121 alerts/100 patient-days, but censored model/baseline rates are 48.9671/49.0208. Do not interpret displayed rates as exactly equal.
 
 - AUROC over all recorded patient-hours on hospital B (includes post-onset hours): 0.782 +/- 0.004 over 5 seeds (internal validation 0.836), a real external drop.
-- At the 12 h window (alert in the final 12 h up to onset, not 12 h of warning): 51% vs 41% (NEWS2 >= 5) vs 17% (qSOFA >= 2).
+- Experiment: hospital-B-matched thresholds (Table 2 protocol), alert in the final 12 h up to onset (not 12 h of warning): 51% vs 41% (NEWS2 >= 5) vs 17% (qSOFA >= 2).
+- **Policy sensitivity (secondary, `scripts/policy_sensitivity.py`, `results/policy_sensitivity.json`):** locked NEWS2>=5-matched cutoff vs NEWS2>=5, hospital B, paired bootstrap, warning 6 to W h before inferred onset (W = 12, 24, 48) x alert cooldown (6, 12, 24, 48 h), cutoff NOT re-selected per policy. The sensitivity advantage is positive in all 12 cells and its 95% CI excludes zero in 11 (not for W=12 with a 48 h cooldown: +2.1 points, CI -0.5 to +4.7). At the primary 24 h cooldown: +4.6 (W=12), +12.3 (W=24), +10.5 (W=48) points. "Fewer alerts" is policy-dependent: 44.0 vs 49.0 per 100 patient-days at a 24 h cooldown, 61.5 vs 67.0 at 12 h, but 95.9 vs 95.1 (about equal) at 6 h. The headline is unchanged.
 - Dataset shift: a threshold giving 10 alerts/100 patient-days on A fired 6.0 on B and caught 32% (48% on A). Local recalibration would be required.
 - Onset uncertainty: 223 of 1,142 septic B patients are labelled septic from their first recorded row (true onset may be earlier); 13 inferred onsets fall after the recorded stay.
 - Ablation without time-in-stay, lab-ordering and "hours since measured" features: AUROC 0.759, 78.6% at the table-2 NEWS2 >= 5 setting.
-- CinC-2019 normalised utility (our re-implementation, not the official scorer): 0.286 vs 0.049 (NEWS2 >= 5). Tests include the [official scorer's documented example and default equations](https://github.com/physionetchallenges/evaluation-2019/blob/master/evaluate_sepsis_score.py), explicit timing fixtures, and a separate loop-based reference; downloaded scorer code was not executed.
+- CinC-2019 normalised utility (our re-implementation, not the official scorer; a separate hospital-A-validation-optimised threshold with per-hour binary predictions, not the headline cutoff's 24 h-cooldown alerts): 0.286 vs 0.049 (NEWS2 >= 5). Tests include the [official scorer's documented example and default equations](https://github.com/physionetchallenges/evaluation-2019/blob/master/evaluate_sepsis_score.py), explicit timing fixtures, and a separate loop-based reference; downloaded scorer code was not executed.
 - qSOFA/NEWS2 are computed without consciousness and oxygen items (not in the data); NEWS2 vitals are rounded to charting resolution before scoring. They are weaker than bedside versions.
 - "Firings per patient caught" in `results.json` (`alerts_per_early_catch`) is all firings divided by patients caught; it is not a false-alarm ratio. Use `false_alerts_per_100_patient_days`.
 
@@ -81,6 +82,7 @@ sh scripts/download_data.sh            # ~40k small files from PhysioNet (open a
 .venv/bin/python scripts/prepare_data.py   # creates data/processed/
 .venv/bin/python scripts/train_eval.py     # ~45 s; writes results/results.json, models/
 .venv/bin/python scripts/extra_analysis.py # paired bootstrap, >= 6 h endpoint, onset sensitivity (no retraining)
+.venv/bin/python scripts/policy_sensitivity.py  # secondary: warning window x alert cooldown stress test
 .venv/bin/python scripts/export_demo.py    # writes web/data/
 .venv/bin/python scripts/verify.py         # read-only: shipped model reproduces the stored headline numbers (see results/verify_output.txt)
 .venv/bin/python -m pytest -q tests && node web/test_parity.js && node --test web/test_app.js
