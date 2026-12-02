@@ -1,15 +1,15 @@
 # SepsisWatch
 
-**An early sepsis warning model for ICU patients, judged the way a hospital would judge it: against qSOFA and NEWS2, on a hospital it never saw, in alerts per 100 patient-days and hours of warning.**
+**A retrospective ICU sepsis-warning benchmark: 62.8% of septic patients warned 6–48 h before inferred onset versus 52.3% for incomplete NEWS2, at 44.0 versus 49.0 alerts per 100 patient-days on hospital B.**
 
 - Live demo (no install, plays on load): https://sepsiswatch.vercel.app
 - Built for the *AI for Medicine* student hackathon.
 
 > **NOT FOR CLINICAL USE.** Research prototype, not a medical device. No claim of clinical validity. Nothing here should guide patient care.
 
-![SepsisWatch replay: model alert 7 h before sepsis onset, with qSOFA and NEWS2 on the same timeline](gallery/1-replay-alert-before-onset.png)
+![SepsisWatch replay: model alert 7 h before inferred onset, with qSOFA and NEWS2 on the same timeline](gallery/1-replay-alert-before-onset.png)
 
-> Built with Claude Code and Codex; the team reviewed, directed and tested all code. (Claude Code built the project; Codex did an independent review, see `REVIEW.md`.)
+> Built with Claude Code and Codex. Claude Code generated the initial implementation; Codex independently reviewed it and implemented further code, tests and documentation corrections (see `REVIEW.md`, `REVIEW2.md`, and `CODEX_CHANGES.md`). The owner directed the work; automated test evidence is reported below, and clinical validation remains outstanding.
 
 ## What it does
 
@@ -17,7 +17,7 @@ A LightGBM model reads each ICU patient's hourly vitals and labs (carried forwar
 
 ## Evaluation (all numbers from `results/results.json`)
 
-**The benchmark in plain words.** qSOFA and NEWS2 are simple bedside scores hospitals already use to flag deteriorating patients. Any warning system can catch more sepsis by alerting more often, so a fair test compares systems *at the same alert workload*. We set SepsisWatch's threshold so it fires about as often as each bedside score, using hospital A only, then counted on hospital B (never used for training) how many septic patients each system flagged in the 48 h before onset and how many alerts that cost per 100 patient-days. **Headline:** at a slightly lower alert rate than NEWS2 >= 5 (44.0 vs 49.0 alerts per 100 patient-days), SepsisWatch flagged 78.4% of septic patients vs 68.0%.
+**The benchmark in plain words.** An early-warning model must be judged alongside its alarm workload. We selected model thresholds to match each baseline's full-stay alert rate on hospital-A validation data, then applied them unchanged to hospital B. The central endpoint requires 6–48 h of warning before inferred onset; the secondary 0–48 h endpoint includes alerts at onset. Workloads need not remain equal on the new hospital. These are retrospective comparisons with incomplete bedside baselines, not evidence of clinical benefit.
 
 **What touched hospital B.** Model weights and early stopping: hospital A only (20,336 patients; patient-level 80/20 split). **Locked external test:** every alert threshold is chosen on hospital-A validation data and applied unchanged to hospital B (20,000 patients, 1,142 septic, 5.7% prevalence, 31,631 observed patient-days). A second, separately labelled comparison adjusts thresholds on hospital-B *scores* (no labels) to match baseline alert rates; that is threshold adaptation on the test hospital, not an external test.
 
@@ -47,18 +47,33 @@ Rules (identical for model and baselines): onset = first septic label hour + 6 h
 | SepsisWatch, matched to qSOFA >= 2 rate on A | **52.5%** | 41.9% | 15.4 | 12.5 |
 | qSOFA >= 2 | 31.3% | 24.1% | 19.6 | 18.3 |
 
-95% bootstrap intervals are in `results.json` and the site's Evaluation tab. **Table 2** (thresholds matched on hospital-B scores, label-free, retrospective): NEWS2>=5 workload 80.6% vs 68.0%; NEWS2>=7 workload 54.9% vs 37.1%; qSOFA>=2 workload 58.5% vs 31.3%.
+The false-alert column uses the 0–48 h window; alerts with under 6 h warning do not count as false in that column. Workload includes all scored firings through inferred onset, regardless of the warning endpoint.
+
+95% bootstrap intervals are in `results/results.json` and the site's Evaluation tab. **Table 2** (thresholds matched on hospital-B scores, label-free, retrospective): NEWS2>=5 workload 80.6% vs 68.0%; NEWS2>=7 workload 54.9% vs 37.1%; qSOFA>=2 workload 58.5% vs 31.3%. Matching uses whole-stay exposure, while displayed workload is censored at inferred onset: for the NEWS2>=5 comparison both full-stay rates are 49.1121 alerts/100 patient-days, but censored model/baseline rates are 48.9671/49.0208. Do not interpret displayed rates as exactly equal.
 
 - AUROC over all recorded patient-hours on hospital B (includes post-onset hours): 0.782 +/- 0.004 over 5 seeds (internal validation 0.836), a real external drop.
 - At the 12 h window (alert in the final 12 h up to onset, not 12 h of warning): 51% vs 41% (NEWS2 >= 5) vs 17% (qSOFA >= 2).
 - Dataset shift: a threshold giving 10 alerts/100 patient-days on A fired 6.0 on B and caught 32% (48% on A). Local recalibration would be required.
 - Onset uncertainty: 223 of 1,142 septic B patients are labelled septic from their first recorded row (true onset may be earlier); 13 inferred onsets fall after the recorded stay.
 - Ablation without time-in-stay, lab-ordering and "hours since measured" features: AUROC 0.759, 78.6% at the table-2 NEWS2 >= 5 setting.
-- CinC-2019 normalised utility (our re-implementation, not the official scorer; reviewer checked the formulas by inspection): 0.286 vs 0.049 (NEWS2 >= 5).
+- CinC-2019 normalised utility (our re-implementation, not the official scorer): 0.286 vs 0.049 (NEWS2 >= 5). Tests include the [official scorer's documented example and default equations](https://github.com/physionetchallenges/evaluation-2019/blob/master/evaluate_sepsis_score.py), explicit timing fixtures, and a separate loop-based reference; downloaded scorer code was not executed.
 - qSOFA/NEWS2 are computed without consciousness and oxygen items (not in the data); NEWS2 vitals are rounded to charting resolution before scoring. They are weaker than bedside versions.
 - "Firings per patient caught" in `results.json` (`alerts_per_early_catch`) is all firings divided by patients caught; it is not a false-alarm ratio. Use `false_alerts_per_100_patient_days`.
 
 ## Reproduce
+
+For an existing checkout with cached data, verify the shipped artifacts **without downloading data or retraining**:
+
+```sh
+.venv/bin/python scripts/verify.py
+.venv/bin/python -m pytest -q tests
+node web/test_parity.js
+node --test web/test_app.js
+```
+
+The verifier reports missing local prerequisites and exits nonzero instead of silently skipping checks. It is read-only and uses the existing processed A/B records, cached B scores and saved model. These patient caches are git-ignored, so a fresh clone requires the preparation steps below before model verification. Application and metric tests use bundled or synthetic fixtures.
+
+Full pipeline reproduction (includes download and training; not needed for the verification path above):
 
 ```
 uv venv --python 3.12 .venv && uv pip install -r requirements.lock.txt   # or: pip install -r requirements.txt
@@ -68,7 +83,7 @@ sh scripts/download_data.sh            # ~40k small files from PhysioNet (open a
 .venv/bin/python scripts/extra_analysis.py # paired bootstrap, >= 6 h endpoint, onset sensitivity (no retraining)
 .venv/bin/python scripts/export_demo.py    # writes web/data/
 .venv/bin/python scripts/verify.py         # read-only: shipped model reproduces the stored headline numbers (see results/verify_output.txt)
-.venv/bin/python -m pytest -q tests && node web/test_parity.js
+.venv/bin/python -m pytest -q tests && node web/test_parity.js && node --test web/test_app.js
 cd web && python3 -m http.server 8000  # open http://localhost:8000
 ```
 
@@ -80,7 +95,7 @@ raw .psv (hospital A, B) -> prepare_data -> causal features (98) -> LightGBM, tr
    -> train_eval (results.json) -> extra_analysis (paired bootstrap, >= 6 h) -> export_demo (web/data) -> verify
 ```
 
-Verification evidence: `results/verify_output.txt` (shipped model reproduces cached hospital-B scores to 0.0 difference and every locked headline number), 10 unit tests including a hand-written independent reference for the CinC-2019 utility on 60 random patients, a behavioural fresh-checkout test of `prepare_data.py`, and a JS/Python parity test of the web replay (120/120). The utility formulas follow the published challenge scorer; we did not execute downloaded scorer code.
+Verification evidence and exact test counts from this closeout are in [CODEX_CHANGES.md](CODEX_CHANGES.md); saved-model check output is in [results/verify_output.txt](results/verify_output.txt). Tests cover utility timing, feature causality, fresh initialization, warning boundaries and onset exclusions, paired resampling, artifact tampering, JS/Python replay parity (120 pairs), and application initialization/controls (80 patient/preset combinations). The application test uses a simulated DOM and does not certify rendered layout, production assets, or real-device accessibility.
 
 ## Layout
 
@@ -96,4 +111,6 @@ Code: MIT (see `LICENSE`). Raw data is not included. The 20-stay demo file `web/
 
 ## Data and credits
 
-PhysioNet/Computing in Cardiology Challenge 2019 (Reyna et al., *Crit Care Med* 2020), https://physionet.org/content/challenge-2019/1.0.0/. The project page lists CC BY 4.0; the data files carry the ODbL v1.0. Original raw files are not committed. The demo file `web/data/patients.json` is a transformed, de-identified subset of 20 stays, offered under ODbL v1.0 with attribution; see `web/data/NOTICE.md` for transformations. Model: LightGBM. Baselines re-implemented from published rules: qSOFA (Singer et al., *JAMA* 2016, Sepsis-3; Seymour et al., *JAMA* 2016) and NEWS2 (Royal College of Physicians, *National Early Warning Score 2*, 2017). All code was written during the hackathon.
+[PhysioNet/Computing in Cardiology Challenge 2019](https://physionet.org/content/challenge-2019/1.0.0/) (Reyna et al., *Crit Care Med* 2020). The project page links [CC BY 4.0](https://physionet.org/content/challenge-2019/view-license/1.0.0/); the distributed LICENSE.txt contains [ODbL v1.0](https://opendatacommons.org/licenses/odbl/1-0/). Both source notices are preserved. Original raw files are excluded; [patients.json](web/data/patients.json) redistributes a transformed, de-identified subset of 20 stays. The derived database is offered under ODbL v1.0; source-content notices remain applicable. See the [data notice](web/data/NOTICE.md) and [bundled license](web/data/ODbL-LICENSE.txt) for scope and transformations. No source endorsement is implied.
+
+Model: LightGBM. Baselines re-implemented from published rules: [qSOFA (Singer et al., *JAMA* 2016, Sepsis-3)](https://doi.org/10.1001/jama.2016.0287) and [NEWS2 (Royal College of Physicians, 2017)](https://www.rcp.ac.uk/resources/national-early-warning-score-news-2/). See also the [RCP scoring chart](https://www.rcp.ac.uk/media/alxev00t/news2-chart-1_the-news-scoring-system_0_0.pdf). The project's implementation rounds vitals before applying the chart bands and omits unavailable items; this is not a complete bedside implementation.

@@ -7,7 +7,7 @@
 <meta name="description" content="Replay held-out ICU patients hour by hour and see when a gradient-boosted early-warning model alerts compared with qSOFA and NEWS2, with the false-alarm cost shown. Research prototype on PhysioNet/CinC 2019; not a medical device.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta property="og:title" content="SepsisWatch: early sepsis warning vs qSOFA and NEWS2">
-<meta property="og:description" content="Tested on 20,000 ICU patients from a hospital the model never saw: 78% of septic patients flagged in the 48 h before onset vs 68% for NEWS2, with fewer alerts. Research prototype, not for clinical use.">
+<meta property="og:description" content="On 20,000 external-hospital ICU stays: 62.8% of septic patients warned 6–48 h before inferred onset vs 52.3% for incomplete NEWS2, with fewer alerts. A-selected threshold; research prototype, not for clinical use.">
 <meta property="og:image" content="https://sepsiswatch.vercel.app/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
@@ -16,17 +16,17 @@
 <header class="top">
   <div class="brand"><img class="logo" src="logo.svg" alt="" width="40" height="40"><div><h1>SepsisWatch</h1><p>Early sepsis warning, judged against qSOFA and NEWS2 on a hospital the model never saw</p></div></div>
   <nav role="tablist" aria-label="Sections">
-    <button role="tab" id="tab-replay" aria-selected="true" data-tab="replay">Replay</button>
-    <button role="tab" id="tab-eval" aria-selected="false" data-tab="eval">Evaluation</button>
-    <button role="tab" id="tab-method" aria-selected="false" data-tab="method">Method &amp; limits</button>
+    <button role="tab" id="tab-replay" aria-controls="replay" aria-selected="true" tabindex="0" data-tab="replay">Replay</button>
+    <button role="tab" id="tab-eval" aria-controls="eval" aria-selected="false" tabindex="-1" data-tab="eval">Evaluation</button>
+    <button role="tab" id="tab-method" aria-controls="method" aria-selected="false" tabindex="-1" data-tab="method">Method &amp; limits</button>
   </nav>
 </header>
 <div class="banner" role="note"><strong>Not for clinical use. Research prototype, not a medical device.</strong> Scores are precomputed by the trained model on de-identified held-out ICU records (PhysioNet/CinC 2019, hospital B). Nothing here should guide patient care.</div>
 
 <main>
-<section id="replay" class="panel" aria-labelledby="tab-replay">
+<section id="replay" role="tabpanel" class="panel" aria-labelledby="tab-replay">
   <div class="intro">
-    <p><b>What you are watching:</b> a real ICU stay from a hospital the model never trained on, replayed hour by hour. Black line = model's sepsis risk; crossing the dashed line = SepsisWatch alert. The bedside scores qSOFA and NEWS2 run on the same timeline. The outcome stays hidden until the replay reaches it.</p>
+    <p><b>What you are watching:</b> a real ICU stay from a hospital the model never trained on, replayed hour by hour. Black line = uncalibrated model score; reaching the dashed threshold makes an alert eligible, subject to a 24 h wait between firings. The bedside scores qSOFA and NEWS2 run on the same timeline. The outcome stays hidden until the replay reaches it.</p>
     <p class="headline" id="headline"></p>
   </div>
   <div class="controls">
@@ -48,8 +48,8 @@
   <div class="grid">
     <div class="left">
       <div class="card">
-        <div class="cardhead"><h2>Risk of sepsis, hour by hour</h2><span id="hourLabel" class="pill">ICU hour 0</span></div>
-        <div id="riskChart" class="chart" role="img" aria-label="Risk curve of the selected patient with alert markers"></div>
+        <div class="cardhead"><h2>Model score, hour by hour (uncalibrated)</h2><span id="hourLabel" class="pill">ICU hour 0</span></div>
+        <div id="riskChart" class="chart" role="img" aria-label="Uncalibrated model score of the selected patient with alert markers"></div>
         <ul class="legend">
           <li><i class="k ours"></i>SepsisWatch alert</li>
           <li><i class="k qs"></i>qSOFA &ge; 2 fires</li>
@@ -75,8 +75,8 @@
   <p class="fine">*qSOFA and NEWS2 are computed from the dataset's vitals. It has no consciousness or oxygen-supplementation fields, so qSOFA tops out at 2 (needs RR &ge; 22 and SBP &le; 100) and NEWS2 omits those two items. Source code: <a href="https://github.com/Nishantbhavsar2009/sepsiswatch" rel="noopener">github.com/Nishantbhavsar2009/sepsiswatch</a>.</p>
 </section>
 
-<section id="eval" class="panel" hidden aria-labelledby="tab-eval"><div id="evalBody"></div></section>
-<section id="method" class="panel" hidden aria-labelledby="tab-method">
+<section id="eval" role="tabpanel" class="panel" hidden aria-labelledby="tab-eval"><div id="evalBody"></div></section>
+<section id="method" role="tabpanel" class="panel" hidden aria-labelledby="tab-method">
   <div class="card prose">
     <h2>What this is</h2>
     <p>A gradient-boosted tree model (LightGBM) reads each ICU patient's hourly vitals and labs, carried forward and summarised over the last 6 hours, and outputs a risk score every hour. It was <b>trained only on hospital A</b> (PhysioNet/CinC Challenge 2019 training set A) and <b>evaluated on hospital B</b>, a different hospital system whose 20,000 patients were never used for model fitting or early stopping. All alert thresholds in the headline test are chosen on hospital-A validation data; a second, clearly labelled comparison adjusts thresholds on hospital-B scores (no labels).</p>
@@ -85,6 +85,7 @@
       <li><b>Onset</b>: first hour labelled septic, plus 6 h (the challenge labels start 6 h before onset). Septic patients are observed only up to onset.</li>
       <li><b>Alert</b>: score at or above the threshold; once fired, it can fire again only after 24 h. Same rule for the model, qSOFA and NEWS2.</li>
       <li><b>Early catch</b>: an alert within 48 h before onset (up to onset). <b>Lead time</b> = onset minus first such alert. An alert earlier than 48 h before onset counts as a false alert.</li>
+      <li><b>Central endpoint</b>: at least one firing 6&ndash;48 h before inferred onset. The false-alert columns use the broader 0&ndash;48 h window; they do not count warnings with under 6 h lead as false.</li>
       <li><b>Cost</b>: alerts per 100 patient-days, split into total and false.</li>
     </ul>
     <h2>Limitations (read these)</h2>
@@ -100,8 +101,8 @@
       <li>No fairness audit by sex, age or race (race is not in the data). Performance for under-represented groups is unknown.</li>
     </ul>
     <h2>Data, code and credits</h2>
-    <p>Data: Reyna et al., PhysioNet/Computing in Cardiology Challenge 2019, <a href="https://physionet.org/content/challenge-2019/1.0.0/" rel="noopener">physionet.org/content/challenge-2019</a>, The project page lists CC BY 4.0 and the data files carry the ODbL v1.0. Original raw files are not redistributed; this demo includes a transformed, de-identified subset of 20 stays (carried-forward, rounded vitals plus model scores), offered under ODbL v1.0 with attribution; see <a href="https://github.com/Nishantbhavsar2009/sepsiswatch/blob/master/web/data/NOTICE.md" rel="noopener">the data notice</a>. No attempt was made to re-identify anyone. Model: LightGBM. Baselines: qSOFA (Sepsis-3) and NEWS2 (Royal College of Physicians), re-implemented from their published rules. All code in this repo was written during the hackathon.</p>
-    <p><b>AI disclosure:</b> Built with Claude Code and Codex; the team reviewed, directed and tested all code.</p>
+    <p>Data: Reyna et al., <a href="https://physionet.org/content/challenge-2019/1.0.0/" rel="noopener">PhysioNet/Computing in Cardiology Challenge 2019</a>. The source page links <a href="https://physionet.org/content/challenge-2019/view-license/1.0.0/" rel="noopener">CC BY 4.0</a>; the distributed LICENSE.txt contains <a href="data/ODbL-LICENSE.txt">ODbL v1.0</a>. We preserve both source notices. Original raw files are excluded; this demo redistributes a transformed, de-identified subset of 20 stays (carried-forward, rounded vitals plus model outputs). The derived database is offered under <a href="https://opendatacommons.org/licenses/odbl/1-0/" rel="noopener">ODbL v1.0</a>; source-content notices remain applicable. See the local <a href="data/NOTICE.md">data notice and transformations</a> and <a href="data/patients.json">derived database</a>. No source endorsement is implied. Model: LightGBM. Baselines re-implemented from <a href="https://doi.org/10.1001/jama.2016.0287" rel="noopener">qSOFA (Sepsis-3)</a> and the <a href="https://www.rcp.ac.uk/resources/national-early-warning-score-news-2/" rel="noopener">RCP NEWS2 rules</a>.</p>
+    <p><b>AI disclosure:</b> Claude Code generated the initial implementation; Codex independently reviewed it and implemented further code, tests and documentation corrections. The owner directed the work. Automated test evidence is in the repository; clinical validation remains outstanding.</p>
   </div>
 </section>
 </main>

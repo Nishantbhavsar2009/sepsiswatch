@@ -35,7 +35,7 @@
     if (onsetShown) {
       const x0 = x(Math.max(0, p.onset - WINDOW)), x1 = x(Math.min(p.onset, xmax));
       s += `<rect x="${x0}" y="${T}" width="${Math.max(0, x1 - x0)}" height="${H - T - B}" fill="#fee2e2" opacity="0.55"/>`;
-      s += `<line x1="${x1}" x2="${x1}" y1="${T}" y2="${H - B}" stroke="#dc2626" stroke-width="2"/><text x="${x1 - 4}" y="${H - B - 6}" text-anchor="end" fill="#b91c1c" font-weight="600">sepsis onset (h${p.onset})</text>`;
+      s += `<line x1="${x1}" x2="${x1}" y1="${T}" y2="${H - B}" stroke="#dc2626" stroke-width="2"/><text x="${x1 - 4}" y="${H - B - 6}" text-anchor="end" fill="#b91c1c" font-weight="600">inferred onset (h${p.onset})</text>`;
     }
     // future region greyed
     if (h < xmax) s += `<rect x="${x(h)}" y="${T}" width="${W - R - x(h)}" height="${H - T - B}" fill="#f1f5f9" opacity="0.8"/>`;
@@ -105,7 +105,7 @@
   function cost() {
     const pr = preset(), m = presetStats(pr.key), nw = RES.baselines.B["NEWS2>=5"], qs = RES.baselines.B["qSOFA>=2"];
     const row = (name, s, cls) => `<tr class="${cls || ""}"><td>${name}</td><td>${pct(s.sensitivity_early)}</td><td>${pct(s.sensitivity_min6h)}</td><td>${fmt(s.alerts_per_100_patient_days)}</td><td>${fmt(s.false_alerts_per_100_patient_days)}</td></tr>`;
-    const fair = pr.key === "news5" ? "" : row("SepsisWatch <small>(same workload as NEWS2 &ge; 5)</small>", presetStats("news5"), "us");
+    const fair = pr.key === "news5" ? "" : row("SepsisWatch <small>(NEWS2 &ge; 5 workload matched on A)</small>", presetStats("news5"), "us");
     const fairNote = pr.key === "news5" ? "" : ` <b>Compare rows with similar alert workload:</b> this setting fires ${fmt(m.alerts_per_100_patient_days)} alerts per 100 patient-days, far fewer than NEWS2 &ge; 5 (${fmt(nw.alerts_per_100_patient_days)}), so it catches fewer. The second row is the like-for-like comparison.`;
     $("costBox").innerHTML = `<div class="cost tw"><table><thead><tr><th></th><th>Septic caught in 48 h window</th><th>...with &ge; 6 h warning</th><th>Alerts / 100 pt-days</th><th>of which false</th></tr></thead><tbody>${row("SepsisWatch <small>(this setting)</small>", m, "us")}${fair}${row("NEWS2 &ge; 5", nw)}${row("qSOFA &ge; 2", qs)}</tbody></table></div><p class="fine">Hospital B, ${RES.data.B_patients.toLocaleString()} patients (${RES.data.B_sepsis.toLocaleString()} septic, ${pct(RES.data.B_prevalence, 1)} prevalence). Every SepsisWatch threshold was fixed on hospital-A validation data and applied unchanged. ${pr.target ? "This one targeted ~" + pr.target + " alerts/100 patient-days on validation and realised " + fmt(m.alerts_per_100_patient_days) + " on B." : "This one matches NEWS2 &ge; 5's alert rate on hospital-A validation; on B it fires " + fmt(m.alerts_per_100_patient_days) + " vs " + fmt(nw.alerts_per_100_patient_days) + "."}${fairNote}</p>`;
   }
@@ -216,14 +216,25 @@
     $("endBtn").onclick = () => { S.hour = patient().n_hours - 1; S.playing = false; setPlay(); render(); };
     $("hourSlider").oninput = (e) => { S.hour = +e.target.value; S.playing = false; setPlay(); render(); };
     const showTab = (tab) => {
-      document.querySelectorAll("nav button").forEach((x) => x.setAttribute("aria-selected", x.dataset.tab === tab));
+      document.querySelectorAll("nav button").forEach((x) => {
+        const selected = x.dataset.tab === tab;
+        x.setAttribute("aria-selected", selected); x.tabIndex = selected ? 0 : -1;
+      });
       ["replay", "eval", "method"].forEach((id) => ($(id).hidden = id !== tab));
     };
-    document.querySelectorAll("nav button").forEach((b) => (b.onclick = () => { showTab(b.dataset.tab); history.replaceState(null, "", b.dataset.tab === "replay" ? location.pathname : "#" + b.dataset.tab); }));
-    const B5 = RES.baselines.B["NEWS2>=5"], L5 = RES.locked_matched_B["NEWS2>=5"].model_B;
-    $("headline").innerHTML = `<b>Headline result</b> (all ${RES.data.B_patients.toLocaleString()} patients of the unseen hospital; threshold selected using hospital-A data only): SepsisWatch flagged <b>${pct(L5.sensitivity_early)}</b> of septic patients in the 48 h before onset vs <b>${pct(B5.sensitivity_early)}</b> for NEWS2 &ge; 5, while firing fewer alerts (${fmt(L5.alerts_per_100_patient_days)} vs ${fmt(B5.alerts_per_100_patient_days)} per 100 patient-days). <a href="#eval" id="toEval">See the full evaluation &rarr;</a>`;
-    $("toEval").onclick = (e) => { e.preventDefault(); showTab("eval"); history.replaceState(null, "", "#eval"); window.scrollTo(0, 0); };
-    if (["eval", "method"].includes(location.hash.slice(1))) showTab(location.hash.slice(1));
+    const tabs = Array.from(document.querySelectorAll("nav button"));
+    tabs.forEach((b, i) => {
+      b.onclick = () => { showTab(b.dataset.tab); history.replaceState(null, "", b.dataset.tab === "replay" ? location.pathname : "#" + b.dataset.tab); };
+      b.onkeydown = (e) => {
+        const index = { ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1 }[e.key];
+        if (index === undefined) return;
+        e.preventDefault(); tabs[index].onclick(); tabs[index].focus();
+      };
+    });
+    const S6 = RES.six_hour["NEWS2>=5"].warning_ge_6h.all_patients;
+    $("headline").innerHTML = `<b>Central result</b> (all ${RES.data.B_patients.toLocaleString()} hospital-B stays; threshold selected on hospital-A validation only): SepsisWatch warned <b>at least 6 h</b> before inferred onset (within 48 h) for <b>${pct(S6.model_sensitivity, 1)}</b> of septic patients vs <b>${pct(S6.baseline_sensitivity, 1)}</b> for the incomplete NEWS2 &ge; 5 baseline. Difference +${(S6.sensitivity_difference * 100).toFixed(1)} percentage points (paired-bootstrap 95% CI ${(S6.sensitivity_difference_ci95[0] * 100).toFixed(1)} to ${(S6.sensitivity_difference_ci95[1] * 100).toFixed(1)}), with fewer alerts (${fmt(S6.model_alerts_per_100_patient_days)} vs ${fmt(S6.baseline_alerts_per_100_patient_days)} per 100 patient-days). <a href="#eval" id="toEval">See the protocol, uncertainty and full evaluation &rarr;</a>`;
+    $("toEval").onclick = (e) => { e.preventDefault(); showTab("eval"); $("tab-eval").focus(); history.replaceState(null, "", "#eval"); window.scrollTo(0, 0); };
+    showTab(["eval", "method"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "replay");
     evalTab(); render(); setPlay();
   }
 

@@ -3,6 +3,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from sepsiswatch import metrics as M  # noqa: E402
@@ -173,3 +174,40 @@ def test_utility_matches_reference_implementation_on_random_patients():
         pred = (rng.random(n) < rng.choice([0.0, 0.05, 0.3, 0.7, 1.0])).astype(int)
         coh = M.make_cohort(np.array(["p"] * n), np.arange(n), lab)
         assert abs(M.utility(coh, pred)["utility_raw"] - _reference_utility(lab, pred)) < 1e-9
+
+
+@pytest.mark.parametrize("hours, raw, normalised", [
+    ([], -10.0, 0.0),                         # missed: nine FN penalties sum to -10
+    ([0], -10.05, -1 / 350),                  # very early alert: extra -0.05
+    ([14], -9.0, 2 / 35),                     # optimal hour: reward 1, no FN penalty
+    ([20], -25 / 3, 2 / 21),                  # at onset: replaces -4/3 with +1/3
+    ([23], -8.0, 4 / 35),                     # latest scored hour: replaces -2 with 0
+    ([24], -10.0, 0.0),                       # after the utility window: no value
+    (list(range(8, 24)), 7.5, 1.0),           # ideal: triangular rewards sum to 7.5
+    (list(range(30)), 7.1, 171 / 175),        # always on: eight extra early penalties
+])
+def test_utility_numerical_timing_fixtures(hours, raw, normalised):
+    """Fixed values from the official scorer's default piecewise equations.
+
+    Source (inspected 2026-12-02): https://github.com/physionetchallenges/
+    evaluation-2019/blob/master/evaluate_sepsis_score.py, compute_prediction_utility.
+    First positive label at 14 => inferred onset 20. Never-alert = -10,
+    ideal = 7.5; normalization denominator = 17.5. No scorer code is vendored.
+    """
+    label, pred = np.zeros(30), np.zeros(30)
+    label[14:] = 1
+    pred[hours] = 1
+    c = M.make_cohort(np.repeat("p", 30), np.arange(30), label)
+    got = M.utility(c, pred)
+    assert got["utility_raw"] == pytest.approx(raw)
+    assert got["utility_normalised"] == pytest.approx(normalised)
+
+
+def test_utility_official_documented_example_and_nonseptic_normalization():
+    # The example printed in compute_prediction_utility's own documentation.
+    c = M.make_cohort(np.repeat("p", 6), np.arange(6), np.array([0, 0, 0, 0, 1, 1]))
+    assert M.utility(c, np.array([0, 0, 1, 1, 1, 1]))["utility_raw"] == pytest.approx(3.388888888888889)
+    control = M.make_cohort(np.repeat("c", 30), np.arange(30), np.zeros(30))
+    got = M.utility(control, np.ones(30))
+    assert got["utility_raw"] == pytest.approx(-1.5)
+    assert np.isnan(got["utility_normalised"])

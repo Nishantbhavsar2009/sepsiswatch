@@ -1,9 +1,20 @@
-PASS shipped model reproduces cached hospital-B scores  max abs diff 0.00e+00
-PASS locked model vs NEWS2>=5: sensitivity 0.784 (stored 0.784), 44.0 alerts/100pd
-PASS baseline NEWS2>=5: sensitivity 0.680 (stored 0.680)
-PASS locked model vs NEWS2>=7: sensitivity 0.467 (stored 0.467), 11.9 alerts/100pd
-PASS baseline NEWS2>=7: sensitivity 0.371 (stored 0.371)
-PASS locked model vs qSOFA>=2: sensitivity 0.525 (stored 0.525), 15.4 alerts/100pd
-PASS baseline qSOFA>=2: sensitivity 0.313 (stored 0.313)
-PASS web/data/results.json equals results/results.json
-ALL CHECKS PASSED
+SepsisWatch local saved-artifact verification — 2 December 2026
+Command: PYTHONDONTWRITEBYTECODE=1 NUMBA_CACHE_DIR=/tmp/sepsiswatch-codex-numba .venv/bin/python -B scripts/verify.py
+Exit status: 0
+Condensed successful stdout (group counts sum to the complete checker output):
+
+PASS web/data/results.json equals results/results.json: 1 check(s)
+PASS extra_analysis.json equals six_hour: 1 check(s)
+PASS shipped model reproduces cached hospital-B scores (atol=1e-9, rtol=0): max absolute difference 0.00e+00: 1 check(s)
+PASS locked hospital-B metrics and bootstrap intervals: 42 check(s)
+PASS hospital-B baseline metrics and bootstrap intervals: 42 check(s)
+PASS six-hour analysis: independently computed point estimates and counts: 99 check(s)
+PASS six-hour analysis: paired bootstrap, metadata and all stored fields: 150 check(s)
+PASS replay: all 20 records, four presets, full firing schedules and baselines: 763 check(s)
+PASS A-validation: reconstructed cutoff, matching rate and metric checks: 36 check(s)
+
+1135 checks passed; 0 failed.
+
+No training, dataset download or artifact regeneration. The verifier uses existing local caches.
+Expected all-missing-window feature warnings occurred; no check failed.
+This checks the saved primary model and local exports, not other seed models or production rendering.

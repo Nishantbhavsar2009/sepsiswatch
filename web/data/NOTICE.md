@@ -7,14 +7,22 @@ PhysioNet/Computing in Cardiology Challenge 2019 training data:
 > in Cardiology Challenge 2019. *Critical Care Medicine* 48(2):210-217, 2020.
 > Data: https://physionet.org/content/challenge-2019/1.0.0/
 
-**Licence.** The PhysioNet project page lists CC BY 4.0; the distributed data files include the Open Database
-License (ODbL) v1.0 (https://opendatacommons.org/licenses/odbl/1-0/). To satisfy both, this derived file is
-attributed to the source above and is itself made available under **ODbL v1.0**. Original raw `.psv` files are
-not included in this repository.
+**Source notices and scope.** The PhysioNet project page links
+[CC BY 4.0](https://physionet.org/content/challenge-2019/view-license/1.0.0/).
+The source distribution's [LICENSE.txt](https://physionet.org/content/challenge-2019/1.0.0/LICENSE.txt)
+contains the [Open Database License (ODbL) v1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+Both source notices are retained here; neither is described as superseding the other.
+The derived database `patients.json` is made available under **ODbL v1.0**; the source-content
+attribution and CC BY notice remain attached to the reused records. This is separate from the
+repository's MIT code license. Original raw `.psv` files are excluded; the derivative is redistributed.
+No endorsement by the source authors or PhysioNet is implied. Data are supplied without warranties;
+see the linked license texts for their full terms and disclaimers.
 
 **Transformations.** Patients chosen by a seeded random draw (seed 7, filtered to 30-120 h stays; see
-`scripts/export_demo.py`); record IDs, age and sex kept as in the source; eight vitals/labs carried forward
-hour by hour and rounded; qSOFA/NEWS2 computed from them; model scores (rounded to 4 decimals) and TreeSHAP
+`scripts/export_demo.py`; 12 septic and 8 non-septic stays, septic inferred onset >=24 h);
+the opening case is selected separately to illustrate a successful warning. Record IDs, age and sex
+are kept as in the source; eight vitals/labs carried forward hour by hour and rounded;
+qSOFA/NEWS2 computed from carried-forward source vitals before display rounding; model scores (rounded to 4 decimals) and TreeSHAP
 drivers added. No attempt was made to re-identify anyone. `results.json` contains only aggregate statistics.
 
 Not for clinical use.
