@@ -108,3 +108,24 @@ test('tabs support click, deep links and arrow/Home/End keyboard selection', asy
   a.get('toEval').onclick({ preventDefault() {} }); assert.equal(a.get('eval').hidden, false);
   assert.equal(a.document.activeElement.id, 'tab-eval');
 });
+
+test('generated tables give every column a header with accessible text (no empty <th>)', async () => {
+  const a = await loadApp();
+  a.get('endBtn').onclick();
+  for (const id of ['costBox', 'evalBody']) {
+    const html = a.get(id).innerHTML;
+    assert.match(html, /<table/);
+    assert.doesNotMatch(html, /<th[^>]*>\s*<\/th>/, `${id} has an empty header cell`);
+  }
+});
+
+test('page head carries description, canonical and social preview tags', () => {
+  const html = fs.readFileSync(`${__dirname}/index.html`, 'utf8');
+  for (const re of [/<meta name="description" content="[^"]{50,}"/, /<link rel="canonical" href="https:\/\/sepsiswatch\.vercel\.app\/"/,
+    /<meta property="og:title"/, /<meta property="og:description"/, /<meta property="og:url"/,
+    /<meta property="og:image" content="https:\/\/sepsiswatch\.vercel\.app\/og\.png"/, /<meta property="og:image:alt"/,
+    /<meta name="twitter:card" content="summary_large_image"/, /<meta name="twitter:image"/, /<html lang="en">/]) {
+    assert.match(html, re);
+  }
+  assert.doesNotMatch(html, /<img(?![^>]*\balt=)[^>]*>/, 'every <img> needs an alt attribute');
+});
