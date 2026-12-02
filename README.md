@@ -7,7 +7,9 @@
 
 > **NOT FOR CLINICAL USE.** Research prototype, not a medical device. No claim of clinical validity. Nothing here should guide patient care.
 
-![SepsisWatch replay: model alert 7 h before inferred onset, with qSOFA and NEWS2 on the same timeline](gallery/1-replay-alert-before-onset.png)
+![Replay of a selected held-out ICU stay: scrubbing to hour 68, where SepsisWatch and NEWS2 alert 7 h before inferred onset and qSOFA does not fire](media/hero.gif)
+
+*Selected illustrative case (Patient 5, Balanced setting), recorded from the live site; not a representative sample. More screenshots: [`media/gallery/`](media/gallery/CAPTIONS.md).*
 
 > Built with Claude Code and Codex. Claude Code generated the initial implementation; Codex independently reviewed it and implemented further code, tests and documentation corrections (see `REVIEW.md`, `REVIEW2.md`, and `CODEX_CHANGES.md`). The owner directed the work; automated test evidence is reported below, and clinical validation remains outstanding.
 
@@ -97,7 +99,7 @@ raw .psv (hospital A, B) -> prepare_data -> causal features (98) -> LightGBM, tr
    -> train_eval (results.json) -> extra_analysis (paired bootstrap, >= 6 h) -> export_demo (web/data) -> verify
 ```
 
-Verification evidence and exact test counts from this closeout are in [CODEX_CHANGES.md](CODEX_CHANGES.md); saved-model check output is in [results/verify_output.txt](results/verify_output.txt). Tests cover utility timing, feature causality, fresh initialization, warning boundaries and onset exclusions, paired resampling, artifact tampering, JS/Python replay parity (120 pairs), and application initialization/controls (80 patient/preset combinations). The application test uses a simulated DOM and does not certify rendered layout, production assets, or real-device accessibility.
+Verification evidence and exact test counts from this closeout are in [CODEX_CHANGES.md](CODEX_CHANGES.md); saved-model check output is in [results/verify_output.txt](results/verify_output.txt). Tests cover utility timing, feature causality, fresh initialization, warning boundaries and onset exclusions, paired resampling, artifact tampering, JS/Python replay parity (120 pairs), application initialization/controls (80 patient/preset combinations), and table-header and page-metadata checks (`web/test_app.js`). The application test uses a simulated DOM and does not certify rendered layout, production assets, or real-device accessibility.
 
 ## Layout
 
