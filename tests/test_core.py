@@ -1,3 +1,4 @@
+import json
 import sys
 from pathlib import Path
 
@@ -8,8 +9,9 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from sepsiswatch import metrics as M  # noqa: E402
 from sepsiswatch.baselines import news2, qsofa  # noqa: E402
-from sepsiswatch.data import DYNAMIC, STATIC  # noqa: E402
+from sepsiswatch.data import DYNAMIC, LABS, STATIC  # noqa: E402
 from sepsiswatch.features import add_features  # noqa: E402
+from sepsiswatch.names import pretty  # noqa: E402
 
 
 def test_qsofa_news2_known_values():
@@ -41,6 +43,29 @@ def test_features_are_causal():
     df2.loc[df2.t >= 20, DYNAMIC] = 999.0  # change the future only
     f2 = add_features(df2)
     pd.testing.assert_frame_equal(f1.iloc[:20], f2.iloc[:20])
+
+
+def test_lab_value_count_counts_recorded_cells_not_orders():
+    df = _toy(n=5)
+    df[DYNAMIC] = 80.0
+    df[LABS] = np.nan
+    df["pid"] = ["A:p1"] * 4 + ["A:p2"]
+    df["t"] = [0, 1, 2, 3, 0]
+    # Two results in one hour count twice; missing/forward-filled values do not.
+    df.loc[0, ["Lactate", "WBC"]] = [2.0, 10.0]
+    df.loc[2, "Lactate"] = 2.0  # another recorded cell, even with the same value
+    df.loc[4, "WBC"] = 10.0
+    assert add_features(df)["n_labs_measured"].tolist() == [2, 2, 3, 3, 1]
+    assert pretty("n_labs_measured") == "Lab values recorded so far"
+
+
+def test_exported_lab_drivers_describe_recorded_values():
+    path = Path(__file__).resolve().parents[1] / "web/data/patients.json"
+    data = json.loads(path.read_text())
+    labels = [name for patient in data["patients"] for hour in patient["drivers"]
+              for name, contribution, value in hour]
+    assert "Lab tests ordered so far" not in labels
+    assert "Lab values recorded so far" in labels
 
 
 def test_onset_lead_and_window():

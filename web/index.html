@@ -109,7 +109,7 @@
       <li>The sepsis label is a Sepsis-3 style, partly rule-derived label, not clinician adjudication. A model can learn the rule and its charting patterns.</li>
       <li>Hospital A to B shifts alert rates: a threshold chosen on validation data fires less often on B. Any real deployment needs local recalibration.</li>
       <li>qSOFA and NEWS2 here lack consciousness and oxygen items, so they are weaker than bedside versions. Matched alert burden is therefore the fairest comparison, not their natural thresholds.</li>
-      <li>Time-in-stay and lab-ordering features carry signal (clinicians order tests when worried). An ablation without them is in the Evaluation tab.</li>
+      <li>Time-in-stay and recorded lab-value counts carry signal. The latter counts non-missing lab-value cells, a charting/measurement-intensity proxy; multiple values from one panel count separately, and test orders are not observed. An ablation without them is in the Evaluation tab.</li>
       <li>No fairness audit by sex, age or race (race is not in the data). Performance for under-represented groups is unknown.</li>
     </ul>
     <h2>Data, code and credits</h2>

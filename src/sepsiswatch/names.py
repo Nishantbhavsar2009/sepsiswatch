@@ -7,7 +7,7 @@ BASE = {
     "Lactate": "Lactate", "Magnesium": "Magnesium", "Phosphate": "Phosphate", "Potassium": "Potassium", "Bilirubin_total": "Total bilirubin",
     "TroponinI": "Troponin I", "Hct": "Hematocrit", "Hgb": "Hemoglobin", "PTT": "PTT", "WBC": "White cell count", "Fibrinogen": "Fibrinogen",
     "Platelets": "Platelets", "Age": "Age", "Gender": "Sex", "HospAdmTime": "Hours hospital->ICU", "ICULOS": "Hours in ICU",
-    "shock_index": "Shock index (HR/SBP)", "n_labs_measured": "Lab tests ordered so far",
+    "shock_index": "Shock index (HR/SBP)", "n_labs_measured": "Lab values recorded so far",
 }
 
 
