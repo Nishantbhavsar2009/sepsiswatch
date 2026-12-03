@@ -1,6 +1,6 @@
 # Devpost gallery: SepsisWatch
 
-Captured from the live site (https://sepsiswatch.vercel.app, build 2ed5d67) on 2 Dec 2026 with Playwright:
+Captured from the live site (https://sepsiswatch.vercel.app, build 2ed5d67) on 2 Dec 2026 with Playwright. Shot 1 (and the README `media/hero.gif`) were recaptured on 3 Dec 2026 from live build 79e9f00 so the driver panel reads "Lab values recorded so far"; nothing else in them changed:
 1600x900 viewport at device scale 1.2, so each 16:9 PNG is 1920x1080. Upload in this order.
 The thumbnail is a 1:1 crop-and-arrange of screenshot 1 (header, chart card and status card from the same frame).
 
