@@ -68,8 +68,9 @@ test('all 80 patient/preset combinations render scored verdicts and costs', asyn
   }
 });
 
-test('patient 12 preserves its 32-hour catch and earlier false firing', async () => {
+test('patient 12 (Balanced) preserves its 32-hour catch and earlier false firing', async () => {
   const a = await loadApp();
+  a.get('presetSel').value = 'balanced'; a.get('presetSel').onchange();
   a.get('patientSel').value = 11; a.get('patientSel').onchange(); a.get('endBtn').onclick();
   assert.match(a.get('verdict').innerHTML, /caught 32 h before/);
   assert.match(a.get('verdict').innerHTML, /1 other alert outside the window counted as false/);
@@ -128,4 +129,39 @@ test('page head carries description, canonical and social preview tags', () => {
     assert.match(html, re);
   }
   assert.doesNotMatch(html, /<img(?![^>]*\balt=)[^>]*>/, 'every <img> needs an alt attribute');
+});
+
+test('opens on the headline setting: Patient 5 caught 17 h ahead vs NEWS2 7 h, endpoint flags shown', async () => {
+  const a = await loadApp();
+  assert.equal(a.get('presetSel').value, 'news5');
+  assert.equal(Number(a.get('patientSel').value), 4);
+  a.get('endBtn').onclick();
+  const v = a.get('verdict').innerHTML;
+  assert.ok(v.includes('SepsisWatch: <b>caught 17 h before onset</b> <span class="ok">meets the &ge; 6 h endpoint'));
+  assert.ok(v.includes('NEWS2 &ge; 5: <b>caught 7 h before onset</b> <span class="ok">'));
+  assert.match(a.get('riskChart')['aria-label'], /SepsisWatch alerts at hour 58; NEWS2 at hour 68/);
+});
+
+test('alarm-fatigue strip shows saved headline numbers and the 20-bed arithmetic', async () => {
+  const a = await loadApp();
+  const t = (id) => a.get(id).textContent;
+  assert.deepEqual([t('gSensM'), t('gSensB'), t('gMiss')], ['63', '52', '37']);
+  assert.deepEqual([t('gAlM'), t('gAlB'), t('gFaM'), t('gFaB')], ['44.0', '49.0', '39.8', '45.8']);
+  assert.deepEqual([t('gDayM'), t('gDayB'), t('gFDayM'), t('gFDayB')], ['8.8', '9.8', '8.0', '9.2']);
+});
+
+test('explanation panel states threshold position and tags care-process drivers', async () => {
+  const a = await loadApp();
+  a.get('hourSlider').oninput({ target: { value: '68' } });
+  assert.match(a.get('whyNow').innerHTML, /Hour 68: score <b>[\d.]+%<\/b> is <b>(at or above|below)<\/b> the 1\.7% alert threshold/);
+  assert.match(a.get('whyNow').innerHTML, /Biggest pushes up: .*Lab values recorded so far \(care-process\)/);
+  assert.match(a.get('drivers').innerHTML, /Lab values recorded so far = 45 <span class="tag">care-process<\/span>/);
+});
+
+test('an under-6 h catch is flagged as missing the central endpoint', async () => {
+  const a = await loadApp();
+  const p = data.patients[2]; // Patient 3: onset h33, headline-setting model alert at h30 -> 3 h lead
+  a.get('patientSel').value = 2; a.get('patientSel').onchange(); a.get('endBtn').onclick();
+  assert.equal(p.onset, 33);
+  assert.match(a.get('verdict').innerHTML, /SepsisWatch: <b>caught 3 h before onset<\/b> <span class="no">under 6 h/);
 });

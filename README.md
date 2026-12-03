@@ -5,11 +5,21 @@
 - Live demo (no install, plays on load): https://sepsiswatch.vercel.app
 - Built for the *AI for Medicine* student hackathon.
 
+**Try it in 30 seconds.** The replay opens on the headline setting (threshold locked on hospital A to match NEWS2 >= 5's alert workload) with a selected illustrative stay (Patient 5). Press **Skip to end**: SepsisWatch first alerts at hour 58, NEWS2 >= 5 at hour 68, qSOFA never, and inferred onset is hour 75 (17 h vs 7 h of warning). Then pick Patient 13 to see a false alarm from both, and open **Evaluation** for the evidence.
+
+| At the headline setting, hospital B (20,000 stays) | SepsisWatch | Incomplete NEWS2 >= 5 |
+|---|---|---|
+| Septic patients warned 6-48 h before inferred onset | 62.8% | 52.3% |
+| Alerts per 100 patient-days (onset-censored) | 44.0 | 49.0 |
+| ...of which false (outside the 0-48 h window) | 39.8 | 45.8 |
+
+Most alerts from both systems are still false; the model trades a modest cut in alarm load for more early catches, it does not remove alarm fatigue. **What the model sees:** hourly vitals, up to 26 lab values, age, sex and time in hospital/ICU, carried forward with 6 h summaries and "hours since measured". It sees no notes, medications, cultures or consciousness level. **Why it alerted:** each hour the demo lists the top TreeSHAP contributors and tags timing/charting signals (time in ICU, lab-value counts, hours since a test) as *care-process* features, which reflect how a patient is monitored rather than their physiology.
+
 > **NOT FOR CLINICAL USE.** Research prototype, not a medical device. No claim of clinical validity. Nothing here should guide patient care.
 
 ![Replay of a selected held-out ICU stay: scrubbing to hour 68, where SepsisWatch and NEWS2 alert 7 h before inferred onset and qSOFA does not fire](media/hero.gif)
 
-*Selected illustrative case (Patient 5, Balanced setting), recorded from the live site; not a representative sample. More screenshots: [`media/gallery/`](media/gallery/CAPTIONS.md).*
+*Selected illustrative case (Patient 5, Balanced setting, recorded before the demo switched its default to the headline setting); not a representative sample. More screenshots: [`media/gallery/`](media/gallery/CAPTIONS.md).*
 
 > Built with Claude Code and Codex. Claude Code generated the initial implementation; Codex independently reviewed it and implemented further code, tests and documentation corrections (see `REVIEW.md`, `REVIEW2.md`, and `CODEX_CHANGES.md`). The owner directed the work; automated test evidence is reported below, and clinical validation remains outstanding.
 

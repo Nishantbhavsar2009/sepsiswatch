@@ -5,7 +5,12 @@
   const $ = (id) => document.getElementById(id);
   const fmt = (v, d = 1) => (v === null || v === undefined || Number.isNaN(v) ? "n/a" : Number(v).toFixed(d));
   const pct = (v, d = 0) => (v * 100).toFixed(d) + "%";
-  let DATA = null, RES = null, S = { pi: 0, hour: 0, preset: "balanced", timer: null, playing: true, speed: 200 };
+  // Opens on the headline setting (threshold locked on hospital A to match NEWS2>=5's alert workload).
+  // Respect prefers-reduced-motion: start paused instead of auto-playing.
+  const reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  let DATA = null, RES = null, S = { pi: 0, hour: 0, preset: "news5", timer: null, playing: !reduceMotion, speed: 200 };
+  // Timing and charting features: they describe how the patient is being monitored, not physiology.
+  const isProcess = (name) => /^Hours in ICU$|^Hours hospital->ICU$|^Lab values recorded so far$|^Hours since /.test(name);
 
   // ---- alert logic (identical rules to src/sepsiswatch/metrics.py) ----
   const L = window.SWLogic;
@@ -24,10 +29,12 @@
     const p = patient(), thr = preset().threshold, h = S.hour;
     const W = 760, H = 270, L = 44, R = 14, T = 14, B = 34;
     const n = p.n_hours, xmax = Math.max(n - 1, 1);
-    const ymax = Math.max(0.3, Math.min(1, Math.max.apply(null, p.risk) * 1.15));
-    const x = (t) => L + (t / xmax) * (W - L - R), y = (v) => T + (1 - v / ymax) * (H - T - B);
+    // Square-root y-scale so low thresholds (the headline setting is ~1.7%) and the crossing stay visible.
+    const ymax = Math.max(0.1, Math.min(1, Math.max(Math.max.apply(null, p.risk), thr) * 1.15));
+    const x = (t) => L + (t / xmax) * (W - L - R), y = (v) => T + (1 - Math.sqrt(Math.max(0, v) / ymax)) * (H - T - B);
     let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-size="11" font-family="inherit">`;
-    for (let i = 0; i <= 4; i++) { const v = (ymax * i) / 4; s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e2e8f0"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" fill="#475569">${pct(v)}</text>`; }
+    for (let i = 0; i <= 4; i++) { const v = ymax * (i / 4) ** 2; s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e2e8f0"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" fill="#475569">${pct(v, v > 0 && v < 0.1 ? 1 : 0)}</text>`; }
+    s += `<text x="${L - 32}" y="${T + 2}" fill="#475569" font-size="10" transform="rotate(-90 ${L - 32} ${T + 2})" text-anchor="end">score (square-root scale)</text>`;
     const step = n > 80 ? 20 : 10;
     for (let t = 0; t < n; t += step) s += `<text x="${x(t)}" y="${H - 16}" text-anchor="middle" fill="#475569">${t}</text>`;
     s += `<text x="${(L + W - R) / 2}" y="${H - 2}" text-anchor="middle" fill="#475569">hours since ICU admission</text>`;
@@ -73,6 +80,8 @@
     $("hourLabel").textContent = "ICU hour " + h + " of " + (p.n_hours - 1);
     $("hourSlider").max = p.n_hours - 1; $("hourSlider").value = h;
     $("riskChart").innerHTML = riskChart();
+    const fired = (series, thr) => { const f = firings(series, thr, h); return f.length ? "at hour " + f.join(", ") : "not yet"; };
+    $("riskChart").setAttribute("aria-label", `Patient ${S.pi + 1}, ICU hour ${h} of ${p.n_hours - 1}: model score ${pct(p.risk[h], 1)} against an alert threshold of ${pct(pr.threshold, 1)}. SepsisWatch alerts ${fired(p.risk, pr.threshold)}; NEWS2 ${fired(p.news2, 5)}; qSOFA ${fired(p.qsofa, 2)}.` + (p.onset !== null && h >= p.onset ? ` Inferred sepsis onset at hour ${p.onset}.` : ""));
     $("riskNow").textContent = pct(p.risk[h], p.risk[h] < 0.1 ? 1 : 0);
     const ours = firings(p.risk, pr.threshold, h), active = p.risk[h] >= pr.threshold;
     const st = $("alertState");
@@ -83,7 +92,10 @@
     $("vitals").innerHTML = VITALS.map(([k, label, unit, d]) => `<div class="vit"><small>${label}</small><b>${fmt(p[k][h], d)}</b> <small style="display:inline">${unit}</small>${spark(p[k], h, "#334155")}</div>`).join("");
     const dr = p.drivers[h];
     const mx = Math.max.apply(null, dr.map((r) => r[1]).concat([0.01]));
-    $("drivers").innerHTML = dr.length ? dr.map((r) => `<div class="row"><span>${r[0]}${r[2] !== null ? " = " + r[2] : ""}</span><div class="bar" style="width:${Math.max(4, (r[1] / mx) * 100)}%" title="+${r[1]} log-odds"></div></div>`).join("") : '<p class="fine">Nothing pushing risk above baseline this hour.</p>';
+    $("drivers").innerHTML = dr.length ? dr.map((r) => { const pr2 = isProcess(r[0]); return `<div class="row${pr2 ? " proc" : ""}"><span>${r[0]}${r[2] !== null ? " = " + r[2] : ""}${pr2 ? ' <span class="tag">care-process</span>' : ""}</span><div class="bar" style="width:${Math.max(4, (r[1] / mx) * 100)}%" title="+${r[1]} log-odds"></div></div>`; }).join("") : '<p class="fine">Nothing pushing risk above baseline this hour.</p>';
+    const above = p.risk[h] >= pr.threshold, top = dr.slice(0, 3).map((r) => r[0] + (isProcess(r[0]) ? " (care-process)" : ""));
+    $("whyNow").innerHTML = `Hour ${h}: score <b>${pct(p.risk[h], 1)}</b> is <b>${above ? "at or above" : "below"}</b> the ${pct(pr.threshold, 1)} alert threshold.` +
+      (top.length ? ` Biggest pushes up: ${top.join("; ")}.` : "");
     verdict(); cost();
   }
 
@@ -94,7 +106,7 @@
     const line = (name, m) => `${name}: ${m.all.length ? m.all.length + " alert" + (m.all.length > 1 ? "s" : "") + " so far, first at hour " + m.all[0] : "no alert yet"}`;
     const rows = [`<p><b class="good">${line("SepsisWatch", o)}</b></p><p>${line("NEWS2 &ge; 5", n)}</p><p>${line("qSOFA &ge; 2", q)}</p>`];
     if (on !== null && h >= on) {
-      const verd = (name, m) => m.firstWin < 0 ? `${name}: <b>missed</b> (no alert in the ${L.WINDOW} h before onset)${m.falseCount ? "; " + m.falseCount + " earlier false alert" + (m.falseCount > 1 ? "s" : "") : ""}` : `${name}: <b>caught ${on - m.firstWin} h before onset</b> (first in-window alert at hour ${m.firstWin})${m.falseCount ? "; " + m.falseCount + " other alert" + (m.falseCount > 1 ? "s" : "") + " outside the window counted as false" : ""}`;
+      const verd = (name, m) => m.firstWin < 0 ? `${name}: <b>missed</b> (no alert in the ${L.WINDOW} h before onset)${m.falseCount ? "; " + m.falseCount + " earlier false alert" + (m.falseCount > 1 ? "s" : "") : ""}` : `${name}: <b>caught ${on - m.firstWin} h before onset</b> ${on - m.firstWin >= 6 ? '<span class="ok">meets the &ge; 6 h endpoint</span>' : '<span class="no">under 6 h: misses the central endpoint</span>'} (first in-window alert at hour ${m.firstWin})${m.falseCount ? "; " + m.falseCount + " other alert" + (m.falseCount > 1 ? "s" : "") + " outside the window counted as false" : ""}`;
       rows.push(`<hr><p class="bad"><b>Sepsis onset at hour ${on}.</b> Scoring stops here, exactly as in the evaluation; the curve keeps playing but later alerts are not counted.</p><p>${verd("SepsisWatch", o)}</p><p>${verd("NEWS2 &ge; 5", n)}</p><p>${verd("qSOFA &ge; 2", q)}</p>`);
     } else if (on === null && h >= p.n_hours - 1) {
       rows.push(`<hr><p class="neutral"><b>This patient never met the sepsis label.</b> Every alert above was a false alarm: SepsisWatch ${o.all.length}, NEWS2 ${n.all.length}, qSOFA ${q.all.length}.</p>`);
@@ -209,7 +221,7 @@
   function init() {
     const sel = $("patientSel");
     DATA.patients.forEach((p, i) => { const o = document.createElement("option"); o.value = i; o.textContent = `Patient ${i + 1} (id ${p.id}, ${p.n_hours} h, ${p.age.toFixed(0)}${p.sex})`; sel.appendChild(o); });
-    DATA.presets.forEach((p) => { const o = document.createElement("option"); o.value = p.key; o.textContent = p.label + (p.target ? ` (~${p.target} alerts/100 pt-days on validation)` : ""); $("presetSel").appendChild(o); });
+    DATA.presets.forEach((p) => { const o = document.createElement("option"); o.value = p.key; o.textContent = p.key === "news5" ? "Headline: NEWS2 \u2265 5 workload, threshold locked on hospital A" : p.label + (p.target ? ` (~${p.target} alerts/100 pt-days on validation)` : ""); $("presetSel").appendChild(o); });
     $("presetSel").value = S.preset;
     // default case: first patient (in the seeded list) where the model alerts inside the window at the balanced setting
     const thr = preset().threshold;
@@ -240,6 +252,12 @@
     });
     const S6 = RES.six_hour["NEWS2>=5"].warning_ge_6h.all_patients;
     $("headline").innerHTML = `<b>Central result</b> (all ${RES.data.B_patients.toLocaleString()} hospital-B stays; threshold selected on hospital-A validation only): SepsisWatch warned <b>at least 6 h</b> before inferred onset (within 48 h) for <b>${pct(S6.model_sensitivity, 1)}</b> of septic patients vs <b>${pct(S6.baseline_sensitivity, 1)}</b> for the incomplete NEWS2 &ge; 5 baseline. Difference +${(S6.sensitivity_difference * 100).toFixed(1)} percentage points (paired-bootstrap 95% CI ${(S6.sensitivity_difference_ci95[0] * 100).toFixed(1)} to ${(S6.sensitivity_difference_ci95[1] * 100).toFixed(1)}), with fewer alerts (${fmt(S6.model_alerts_per_100_patient_days)} vs ${fmt(S6.baseline_alerts_per_100_patient_days)} per 100 patient-days). <a href="#eval" id="toEval">See the protocol, uncertainty and full evaluation &rarr;</a>`;
+    const LB = RES.locked_matched_B["NEWS2>=5"].model_B, NB = RES.baselines.B["NEWS2>=5"], day = (v) => fmt((v * 20) / 100);
+    [["gSensM", Math.round(S6.model_sensitivity * 100)], ["gSensB", Math.round(S6.baseline_sensitivity * 100)], ["gMiss", Math.round((1 - S6.model_sensitivity) * 100)],
+      ["gAlM", fmt(S6.model_alerts_per_100_patient_days)], ["gAlB", fmt(S6.baseline_alerts_per_100_patient_days)],
+      ["gFaM", fmt(LB.false_alerts_per_100_patient_days)], ["gFaB", fmt(NB.false_alerts_per_100_patient_days)],
+      ["gDayM", day(S6.model_alerts_per_100_patient_days)], ["gDayB", day(S6.baseline_alerts_per_100_patient_days)],
+      ["gFDayM", day(LB.false_alerts_per_100_patient_days)], ["gFDayB", day(NB.false_alerts_per_100_patient_days)]].forEach(([id, v]) => ($(id).textContent = String(v)));
     $("toEval").onclick = (e) => { e.preventDefault(); showTab("eval"); $("tab-eval").focus(); history.replaceState(null, "", "#eval"); window.scrollTo(0, 0); };
     showTab(["eval", "method"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "replay");
     evalTab(); render(); setPlay();

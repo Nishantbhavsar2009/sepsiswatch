@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<a class="skip" href="#replayStart">Skip to the replay controls</a>
 <header class="top">
   <div class="brand"><img class="logo" src="logo.svg" alt="" width="40" height="40"><div><h1>SepsisWatch</h1><p>Early sepsis warning, judged against qSOFA and NEWS2 on a hospital the model never saw</p></div></div>
   <nav role="tablist" aria-label="Sections">
@@ -35,13 +36,21 @@
 </header>
 <div class="banner" role="note"><strong>Not for clinical use. Research prototype, not a medical device.</strong> Scores are precomputed by the trained model on de-identified held-out ICU records (PhysioNet/CinC 2019, hospital B). Nothing here should guide patient care.</div>
 
-<main>
+<main id="main">
 <section id="replay" role="tabpanel" class="panel" aria-labelledby="tab-replay">
   <div class="intro">
-    <p><b>What you are watching:</b> a real ICU stay from a hospital the model never trained on, replayed hour by hour. Black line = uncalibrated model score; reaching the dashed threshold makes an alert eligible, subject to a 24 h wait between firings. The bedside scores qSOFA and NEWS2 run on the same timeline. The outcome stays hidden until the replay reaches it.</p>
+    <p><b>What you are watching:</b> a real ICU stay from a hospital the model never trained on, replayed hour by hour. Black line = uncalibrated model score; reaching the dashed threshold makes an alert eligible, subject to a 24 h wait between firings. The bedside scores qSOFA and NEWS2 run on the same timeline. The outcome stays hidden until the replay reaches it. It opens on the <b>headline setting</b> (threshold matched to NEWS2&nbsp;&ge;&nbsp;5's alert workload on hospital A).</p>
     <p class="headline" id="headline"></p>
   </div>
-  <div class="controls">
+  <section class="glance" aria-labelledby="glanceTitle">
+    <h2 id="glanceTitle">The alarm-fatigue trade-off at the headline setting <small>(all 20,000 hospital-B stays)</small></h2>
+    <div class="glance-grid">
+      <div class="g"><small>Septic patients warned &ge; 6 h ahead, per 100</small><b><span id="gSensM">&ndash;</span> <span class="vs">vs</span> <span id="gSensB">&ndash;</span></b><small>SepsisWatch vs NEWS2 &ge; 5 &middot; <span id="gMiss">&ndash;</span> in 100 get no &ge; 6 h warning</small></div>
+      <div class="g"><small>Alerts per 100 patient-days</small><b><span id="gAlM">&ndash;</span> <span class="vs">vs</span> <span id="gAlB">&ndash;</span></b><small>of which false: <span id="gFaM">&ndash;</span> vs <span id="gFaB">&ndash;</span> &middot; most alerts from <i>both</i> are false</small></div>
+      <div class="g"><small>Full 20-bed ICU, alerts per day</small><b>&asymp;&thinsp;<span id="gDayM">&ndash;</span> <span class="vs">vs</span> <span id="gDayB">&ndash;</span></b><small>&asymp;&thinsp;<span id="gFDayM">&ndash;</span> vs <span id="gFDayB">&ndash;</span> false &middot; arithmetic illustration, not a forecast</small></div>
+    </div>
+  </section>
+  <div class="controls" id="replayStart" tabindex="-1">
     <label>Held-out patient
       <select id="patientSel" aria-label="Choose a held-out patient"></select>
     </label>
@@ -78,12 +87,16 @@
         <div id="alertState" class="alertstate">No alert</div>
         <div class="scores"><div><b id="qsNow">0</b><small>qSOFA (of 2*)</small></div><div><b id="nwNow">0</b><small>NEWS2*</small></div></div>
       </div>
-      <div class="card"><h2>Why the model is concerned now</h2><div id="drivers" class="drivers"></div><p class="fine">Top contributors pushing risk up this hour (TreeSHAP, log-odds). Associations in this dataset, not causes.</p></div>
+      <div class="card"><h2>Why the model is concerned now</h2><p id="whyNow" class="why"></p><div id="drivers" class="drivers"></div><p class="fine">Top contributors pushing the score up this hour (TreeSHAP, log-odds). Associations in this dataset, not causes. <span class="tag">care-process</span> marks timing and charting signals (time in ICU, how much has been measured, how long since a test): they reflect how the patient is being looked after, not their physiology, and may not transfer to another hospital.</p>
+        <details class="sees"><summary>What the model can and cannot see</summary>
+          <p><b>Sees, every hour:</b> the dataset's vital signs (heart rate, blood pressure, respiratory rate, temperature, O<sub>2</sub> saturation, &hellip;), up to 26 lab values (lactate, white cells, creatinine, &hellip;), age, sex, hours in hospital before ICU and hours in ICU. Values are carried forward; six core vitals are also summarised over the last 6 h (mean, min, max, change); every variable gets &ldquo;hours since last measured&rdquo;; and a running count of lab values recorded is added.</p>
+          <p><b>Does not see:</b> clinical notes, medications, fluids, cultures, diagnoses, imaging or consciousness level (none are in the dataset). It cannot tell <i>why</i> a test was ordered.</p>
+        </details></div>
       <div class="card" id="verdictCard" aria-live="polite"><h2>This patient so far</h2><div id="verdict"></div></div>
       <div class="card"><h2>The cost of the alerts, across all 20,000 held-out patients</h2><div id="costBox"></div></div>
     </div>
   </div>
-  <p class="fine"><b>How these patients were chosen.</b> Replay patients are a seeded random draw (seed 7) from hospital B, stratified and filtered for presentation: 12 septic and 8 non-septic patients, each with a 30&ndash;120 h stay and (for septic patients) onset at hour 24 or later. That is 60% septic, whereas hospital B's real prevalence is 5.7%. The <b>opening patient is a selected illustrative case</b>: the first in this list where SepsisWatch alerts 4&ndash;48 h before onset and qSOFA never fires. Use the dropdown to see misses and false alarms. The Evaluation tab, which uses all 20,000 stays, is the evidence; this replay is not.</p>
+  <p class="fine"><b>How these patients were chosen.</b> Replay patients are a seeded random draw (seed 7) from hospital B, stratified and filtered for presentation: 12 septic and 8 non-septic patients, each with a 30&ndash;120 h stay and (for septic patients) onset at hour 24 or later. That is 60% septic, whereas hospital B's real prevalence is 5.7%. The <b>opening patient is a selected illustrative case</b>: the first in this list where, at the headline setting, SepsisWatch alerts 4&ndash;48 h before onset and qSOFA never fires (the same patient this rule picks at the Balanced setting). Use the dropdown to see misses and false alarms. The Evaluation tab, which uses all 20,000 stays, is the evidence; this replay is not.</p>
   <p class="fine">*qSOFA and NEWS2 are computed from the dataset's vitals. It has no consciousness or oxygen-supplementation fields, so qSOFA tops out at 2 (needs RR &ge; 22 and SBP &le; 100) and NEWS2 omits those two items. Source code: <a href="https://github.com/Nishantbhavsar2009/sepsiswatch" rel="noopener">github.com/Nishantbhavsar2009/sepsiswatch</a>.</p>
 </section>
 
